@@ -11,7 +11,7 @@ import { api, getApiErrorMessage } from "@/lib/api";
 import { getStoredUser } from "@/lib/auth";
 
 type BolsaoLead = { id: string; empreendimento: string; origem: string; campanha: string; desde: string | null; name?: string; phone?: string; responsavel?: string };
-type Bolsao = { podePegar: boolean; horas: number; leads: BolsaoLead[] };
+type Bolsao = { podePegar: boolean; horas: number; leads: BolsaoLead[]; limiteDia?: number; pegaramHoje?: { nome: string; total: number }[] };
 
 const tempo = (iso: string | null) => {
   if (!iso) return "";
@@ -124,6 +124,32 @@ export default function BolsaoPage() {
               )}
             </div>
           ))}
+        </div>
+      )}
+
+      {isDiretor && data?.pegaramHoje && (
+        <div className="p-4 rounded-2xl border" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
+          <div className="font-semibold" style={{ color: "var(--foreground)" }}>Quem pegou do Bolsão hoje</div>
+          <div className="text-xs mb-3" style={{ color: "var(--muted-foreground)" }}>
+            Cada corretor pega até {data.limiteDia ?? 20} leads por dia. Só você vê este quadro.
+          </div>
+          {data.pegaramHoje.length === 0 ? (
+            <div className="text-sm" style={{ color: "var(--muted-foreground)" }}>Ninguém pegou lead do Bolsão hoje.</div>
+          ) : (
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {data.pegaramHoje.map((p) => {
+                const lim = data.limiteDia ?? 20;
+                return (
+                  <div key={p.nome} className="px-3 py-2 rounded-xl border flex items-center justify-between gap-2" style={{ borderColor: "var(--border)" }}>
+                    <span className="text-sm truncate" style={{ color: "var(--foreground)" }}>{p.nome}</span>
+                    <b className="text-sm shrink-0" style={{ color: p.total >= lim ? "#ef4444" : "var(--primary)" }}>
+                      {p.total}/{lim}
+                    </b>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
