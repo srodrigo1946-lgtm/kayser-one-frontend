@@ -5,7 +5,7 @@
  * Com leads: bolsa aberta, cartões de lead saltam da boca e caem empilhando no chão;
  * etiqueta dourada na alça com a quantidade. Vazia: bolsa fechada (zíper) e quieta.
  */
-export function BolsaTransbordando({ qtd }: { qtd: number }) {
+export function BolsaTransbordando({ qtd, mostrarNumero = true }: { qtd: number; mostrarNumero?: boolean }) {
   const cheia = qtd > 0;
   const voando = Math.min(qtd, 7);
   // Cada cartão sai da boca numa direção (x final em px, giro em graus).
@@ -21,7 +21,7 @@ export function BolsaTransbordando({ qtd }: { qtd: number }) {
   const ciclo = 3.2; // segundos
   const naPilha = Math.min(qtd, 5);
   return (
-    <div className={`k1-bolsa ${cheia ? "cheia" : "vazia"}`} role="img" aria-label={cheia ? `${qtd} lead(s) no Bolsão` : "Bolsão vazio"}>
+    <div className={`k1-bolsa ${cheia ? "cheia" : "vazia"}`} role="img" aria-label={cheia ? (mostrarNumero ? `${qtd} lead(s) no Bolsão` : "Tem lead no Bolsão") : "Bolsão vazio"}>
       <div className="k1-bolsa-palco">
         {/* Pilha no chão (atrás da bolsa) */}
         {cheia && (
@@ -108,7 +108,7 @@ export function BolsaTransbordando({ qtd }: { qtd: number }) {
           </text>
 
           {/* Etiqueta com a quantidade */}
-          {cheia && (
+          {cheia && mostrarNumero && (
             <g className="k1-etiqueta">
               <line x1="160" y1="66" x2="214" y2="82" stroke="#facc15" strokeWidth="2" />
               <rect x="204" y="78" width="46" height="30" rx="7" fill="url(#k1Ouro)" />

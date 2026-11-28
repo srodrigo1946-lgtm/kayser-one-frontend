@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { getStoredUser } from "@/lib/auth";
 
 /** Quantos leads estão no Bolsão agora (barra lateral e página usam a mesma chave). */
 export function useQtdBolsao() {
@@ -19,6 +20,8 @@ export function useQtdBolsao() {
  */
 export function BolsaoIcone({ size = 18, className }: { size?: number; className?: string }) {
   const { data: qtd = 0 } = useQtdBolsao();
+  // Quantidade só pro Diretor (Rodrigo 28/11); os demais veem só o brilho pulsando.
+  const ehDiretor = getStoredUser()?.role === "diretor";
   return (
     <span className={`k1-bolsao-ic ${qtd ? "tem" : ""} ${className ?? ""}`} style={{ position: "relative", width: size, height: size, display: "inline-flex" }}>
       <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden>
@@ -26,7 +29,7 @@ export function BolsaoIcone({ size = 18, className }: { size?: number; className
         <path d="M4.5 8.5h15l-1.3 11.2a2 2 0 0 1-2 1.8H7.8a2 2 0 0 1-2-1.8z" fill="#ef4444" />
         <path d="M8.5 13h7" stroke="#7f1d1d" strokeWidth="1.6" strokeLinecap="round" />
       </svg>
-      {!!qtd && (
+      {!!qtd && ehDiretor && (
         <span
           className="k1-bolsao-num"
           style={{ position: "absolute", top: -7, right: -9, minWidth: 15, height: 15, padding: "0 3px", borderRadius: 999, background: "#ef4444", color: "#fff", fontSize: 9, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", border: "1.5px solid #0a0a0a" }}

@@ -86,11 +86,14 @@ export default function BolsaoPage() {
       )}
       {msg && <p className="text-sm mb-3" style={{ color: "var(--foreground)" }}>{msg}</p>}
 
-      {!isLoading && <BolsaTransbordando qtd={total} />}
+      {/* Quantidade de leads no Bolsão: só o Diretor vê (Rodrigo 28/11). */}
+      {!isLoading && <BolsaTransbordando qtd={total} mostrarNumero={isDiretor} />}
       {!isLoading && (
         <p className="text-center text-sm font-semibold mb-5" style={{ color: leads.length ? "#f87171" : "var(--muted-foreground)" }}>
           {total
-            ? `${total} ${total === 1 ? "lead transbordou" : "leads transbordaram"} — o primeiro corretor que pegar leva.`
+            ? isDiretor
+              ? `${total} ${total === 1 ? "lead transbordou" : "leads transbordaram"} — o primeiro corretor que pegar leva.`
+              : "Tem lead no Bolsão — o primeiro corretor que pegar leva."
             : "Bolsão fechado: nenhum lead parado agora. Quando o relógio de um lead da SWAT, da fila ou de anúncio zerar, ele cai aqui."}
         </p>
       )}
