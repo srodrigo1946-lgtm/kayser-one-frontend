@@ -11,7 +11,7 @@ import { api, getApiErrorMessage } from "@/lib/api";
 import { getStoredUser } from "@/lib/auth";
 
 type BolsaoLead = { id: string; empreendimento: string; origem: string; campanha: string; desde: string | null; name?: string; phone?: string; responsavel?: string };
-type Bolsao = { podePegar: boolean; horas: number; leads: BolsaoLead[]; limiteDia?: number; pegaramHoje?: { nome: string; total: number }[] };
+type Bolsao = { podePegar: boolean; horas: number; leads: BolsaoLead[]; total?: number; limiteDia?: number; pegaramHoje?: { nome: string; total: number }[] };
 
 const tempo = (iso: string | null) => {
   if (!iso) return "";
@@ -48,6 +48,8 @@ export default function BolsaoPage() {
   });
 
   const leads = (data?.leads ?? []).filter((l) => !pegos.includes(l.id));
+  // Total real no Bolsão (a lista vem com no máx. 300), já descontando o que acabei de pegar.
+  const total = Math.max(0, (data?.total ?? data?.leads.length ?? 0) - ((data?.leads.length ?? 0) - leads.length));
 
   const handlePegar = async (id: string) => {
     setMsg("");
@@ -84,11 +86,11 @@ export default function BolsaoPage() {
       )}
       {msg && <p className="text-sm mb-3" style={{ color: "var(--foreground)" }}>{msg}</p>}
 
-      {!isLoading && <BolsaTransbordando qtd={leads.length} />}
+      {!isLoading && <BolsaTransbordando qtd={total} />}
       {!isLoading && (
         <p className="text-center text-sm font-semibold mb-5" style={{ color: leads.length ? "#f87171" : "var(--muted-foreground)" }}>
-          {leads.length
-            ? `${leads.length} ${leads.length === 1 ? "lead transbordou" : "leads transbordaram"} — o primeiro corretor que pegar leva.`
+          {total
+            ? `${total} ${total === 1 ? "lead transbordou" : "leads transbordaram"} — o primeiro corretor que pegar leva.`
             : "Bolsão fechado: nenhum lead parado agora. Quando o relógio de um lead da SWAT, da fila ou de anúncio zerar, ele cai aqui."}
         </p>
       )}

@@ -8,8 +8,8 @@ export function useQtdBolsao() {
   return useQuery({
     queryKey: ["bolsao"],
     refetchInterval: 30_000,
-    queryFn: async () => (await api.get<{ leads: unknown[] }>("/bolsao")).data,
-    select: (d) => d?.leads?.length ?? 0,
+    queryFn: async () => (await api.get<{ leads: unknown[]; total?: number }>("/bolsao")).data,
+    select: (d) => d?.total ?? d?.leads?.length ?? 0,
   });
 }
 
