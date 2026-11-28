@@ -107,6 +107,11 @@ export default function BolsaoPage() {
                 {[l.campanha || l.origem, `no Bolsão ${tempo(l.desde)}`].filter(Boolean).join(" · ")}
                 {isDiretor && l.phone ? ` · ${l.phone}` : ""}
               </div>
+              {l.responsavel && (
+                <div className="text-xs mt-1 font-medium" style={{ color: "var(--primary)" }}>
+                  👤 Corretor: {l.responsavel}
+                </div>
+              )}
               {data?.podePegar && (
                 <button
                   onClick={() => handlePegar(l.id)}
