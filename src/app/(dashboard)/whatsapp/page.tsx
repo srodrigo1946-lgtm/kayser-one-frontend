@@ -54,8 +54,10 @@ function CartaoAnuncio({
   const nomeRede = rede === "anúncio" ? "Anúncio" : rede[0].toUpperCase() + rede.slice(1);
   // Sem imagem do anúncio: usa a foto do empreendimento do cadastro.
   const imagem = c.imagem || fotoEmpreendimento || null;
-  const titulo = c.titulo || campanha || empreendimento;
-  const texto = c.texto || (empreendimento && empreendimento !== titulo ? `🏢 ${empreendimento}` : undefined);
+  // Curto e legível: campanha "{...}" (código do Facebook) ou gigante não aparece (29/11).
+  const legivel = (s?: string) => (s && s.length <= 80 && !s.trim().startsWith("{") ? s : undefined);
+  const titulo = legivel(c.titulo) || empreendimento || legivel(campanha);
+  const texto = legivel(c.texto) || (empreendimento && empreendimento !== titulo ? `🏢 ${empreendimento}` : undefined);
   const link = c.link;
   return (
     <div className="mb-2 rounded-xl overflow-hidden w-[260px] max-w-full" style={{ background: "rgba(0,0,0,.28)", borderLeft: `4px solid ${cor}` }}>
