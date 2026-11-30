@@ -140,7 +140,9 @@ function plataforma(origem?: string | null): { label: string; emoji: string; fg:
 /** Selo da fila do lead: 🛡️ SWAT ou 📥 Bolsão (Rodrigo 21/11). */
 function SeloFila({ lead }: { lead?: any }) {
   if (!lead) return null;
-  const s = lead.bolsao ? { t: "📥 Bolsão", c: "#f59e0b" } : lead.swat ? { t: "🛡️ SWAT", c: "#ef4444" } : lead.sdr ? { t: "🎧 SDR", c: "#38bdf8" } : null;
+  // Selo SDR só pro Diretor (Rodrigo 30/11).
+  const sdr = lead.sdr && getStoredUser()?.role === "diretor";
+  const s = lead.bolsao ? { t: "📥 Bolsão", c: "#f59e0b" } : lead.swat ? { t: "🛡️ SWAT", c: "#ef4444" } : sdr ? { t: "🎧 SDR", c: "#38bdf8" } : null;
   if (!s) return null;
   return (
     <span className="text-[10px] px-1.5 py-0.5 rounded-full flex-shrink-0 font-bold" style={{ background: `${s.c}22`, color: s.c, border: `1px solid ${s.c}55` }} title="Fila do lead">

@@ -161,7 +161,7 @@ export function AvisoLeadNovo() {
             🛡️ SWAT · lead qualificado
           </div>
         )}
-        {(lead as any).sdr && (
+        {(lead as any).sdr && getStoredUser()?.role === "diretor" && (
           <div className="mt-3 inline-block px-3 py-1 rounded-md text-sm font-extrabold" style={{ background: "#0a0a0a", color: "#38bdf8", border: "1px solid #38bdf8" }}>
             🎧 SDR · 15 min pra Primeiro Contato
           </div>
