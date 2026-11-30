@@ -82,7 +82,7 @@ export function ImportModal({ file, onClose, onDone }: { file: File; onClose: ()
       if (isDiretor && filaSdr && importId) {
         try {
           const { data } = await api.post<{ naFila: number }>(`/lead-queue/planilha/${importId}/sdr`);
-          sdrTxt = ` 🎧 ${data.naFila} lead(s) entrando na Fila SDR.`;
+          sdrTxt = ` 🎧 ${data.naFila} lead(s) pra IA Kayser chamar — quem disser SIM vai pra Fila SDR.`;
         } catch (err) {
           sdrTxt = ` ⚠️ Fila SDR: ${getApiErrorMessage(err, "não consegui mandar")} — use "Planilhas importadas" → 🎧 Fila SDR.`;
         }
@@ -147,8 +147,8 @@ export function ImportModal({ file, onClose, onDone }: { file: File; onClose: ()
             <span className="text-sm" style={{ color: "var(--foreground)" }}>
               <b>🎧 Mandar para a Fila SDR</b>
               <span className="block text-xs" style={{ color: "var(--muted-foreground)" }}>
-                Os leads que ficarem com você em Novo Lead vão pros SDR de plantão (com check-in), com 15 min pra passar pra Primeiro
-                Contato — senão vão pro próximo SDR. Sem SDR de plantão, esperam um SDR.
+                Primeiro a IA Kayser chama cada cliente pelo WhatsApp (25 por hora, 9h às 22h). Quem disser SIM vai pros SDR de
+                plantão (com check-in), com 15 min pra passar pra Primeiro Contato. Quem disser NÃO sai do Kayser.
               </span>
             </span>
           </label>

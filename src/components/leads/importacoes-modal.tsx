@@ -60,11 +60,11 @@ export function ImportacoesModal({ onClose, onDone }: { onClose: () => void; onD
   // Planilha do Diretor → Fila SDR (Rodrigo 30/11): leads ainda com o Diretor, em Novo Lead, entram na fila SDR (15 min).
   const isDiretor = getStoredUser()?.role === "diretor";
   const mandarParaSdr = async (imp: Importacao) => {
-    if (!window.confirm(`Mandar a planilha "${imp.nome}" para a Fila SDR? Cada lead que ainda está com você em Novo Lead vai pra um SDR de plantão, com 15 min pra passar pra Primeiro Contato (senão vai pro próximo SDR).`)) return;
+    if (!window.confirm(`Mandar a planilha "${imp.nome}" para a Fila SDR? Primeiro a IA Kayser chama cada cliente que ainda está com você (25 por hora, 9h–22h); quem disser SIM vai pros SDR de plantão (15 min), quem disser NÃO sai do Kayser.`)) return;
     setMandando(imp.id);
     try {
-      const { data } = await api.post<{ naFila: number }>(`/lead-queue/planilha/${imp.id}/sdr`);
-      onDone(`🎧 Planilha "${imp.nome}": ${data.naFila} lead(s) entrando na Fila SDR.`);
+      const { data } = await api.post<{ naFila: number; marcados?: number }>(`/lead-queue/planilha/${imp.id}/sdr`);
+      onDone(`🎧 Planilha "${imp.nome}": ${data.naFila} lead(s) pra IA Kayser chamar — SIM vai pra Fila SDR.${data.marcados && data.marcados > data.naFila ? ` (${data.marcados - data.naFila} já tinham sido chamados antes e não são chamados de novo.)` : ""}`);
     } catch (err) {
       setErro(getApiErrorMessage(err, "Falha ao mandar para a Fila SDR."));
     } finally {

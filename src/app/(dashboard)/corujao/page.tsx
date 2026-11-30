@@ -5,7 +5,8 @@ import { Loader2, Check, Send, Phone, Rocket } from "lucide-react";
 import { Coruja } from "@/components/icons/coruja";
 import { RankingBadge } from "@/components/leads/ranking-badge";
 import { getStoredUser } from "@/lib/auth";
-import { getApiErrorMessage } from "@/lib/api";
+import { api, getApiErrorMessage } from "@/lib/api";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   useCorujaoPool,
   useAceitarCorujao,
@@ -291,6 +292,7 @@ function ConfigPanel() {
   const [hora, setHora] = useState("14:00");
   const [puxouMsg, setPuxouMsg] = useState("");
   const [libMsg, setLibMsg] = useState("");
+  const qc = useQueryClient();
   const [agendar, setAgendar] = useState("");
 
   const handleLiberar = async (n: number) => {
@@ -386,6 +388,34 @@ function ConfigPanel() {
           >
             Remover do pool ({cfg?.poolCount ?? 0})
           </button>
+        </div>
+        {/* Planilha antiga esperando → Fila SDR (Rodrigo 30/11): volta pra Novo Lead e vai pros SDR de plantão (15 min). */}
+        <div className="flex items-center gap-2 mt-3 flex-wrap">
+          <span className="text-xs" style={{ color: "#38bdf8" }}>🎧 Mandar pra Fila SDR (os mais antigos esperando):</span>
+          {[10, 20, 50, 0].map((n) => (
+            <button
+              key={n}
+              onClick={async () => {
+                const qtdTxt = n ? String(n) : `todos (${cfg?.naoLiberados ?? 0})`;
+                if (!window.confirm(`Mandar ${qtdTxt} lead(s) esperando pra Fila SDR? Primeiro a IA Kayser chama cada um pelo WhatsApp (25 por hora, 9h–22h); quem disser SIM vai pros SDR de plantão (15 min), quem disser NÃO sai do Kayser.`)) return;
+                setLibMsg("");
+                try {
+                  const { data: ids } = await api.get<string[]>(`/corujao/candidatos-sdr?qtd=${n}`);
+                  if (!ids.length) return setLibMsg("Nenhum lead esperando.");
+                  const { data } = await api.post<{ naFila: number; marcados?: number }>("/lead-queue/sdr", { ids });
+                  setLibMsg(`🎧 ${data.naFila} lead(s) pra IA Kayser chamar — SIM vai pra Fila SDR.${data.marcados && data.marcados > data.naFila ? ` (${data.marcados - data.naFila} já tinham sido chamados antes.)` : ""}`);
+                  qc.invalidateQueries({ queryKey: ["corujao"] });
+                } catch (err) {
+                  setLibMsg(getApiErrorMessage(err, "Falha ao mandar pra Fila SDR."));
+                }
+              }}
+              disabled={(cfg?.naoLiberados ?? 0) === 0}
+              className="px-3 py-1.5 rounded-lg border text-sm font-medium disabled:opacity-50"
+              style={{ borderColor: "#38bdf8", color: "#38bdf8" }}
+            >
+              {n ? `+${n}` : "Todos"}
+            </button>
+          ))}
         </div>
         <div className="flex items-center gap-2 mt-3 text-sm flex-wrap" style={{ color: "var(--foreground)" }}>
           <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>Automático por dia (no horário):</span>
