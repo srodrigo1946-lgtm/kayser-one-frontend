@@ -10,6 +10,7 @@ export interface QueueSettings {
   memberIds: string[];
   pointer: number;
   swatMemberIds?: string[];
+  sdrMemberIds?: string[];
 }
 
 export interface QueueBoard {
@@ -27,6 +28,8 @@ export interface QueueOrdem {
   aguardandoLeads?: { nome: string; phone: string; agendadoPara?: string }[];
   swat?: { userId: string; nome: string; proximo: boolean }[];
   swatEsperando?: number;
+  sdr?: { userId: string; nome: string; proximo: boolean }[];
+  sdrEsperando?: number;
 }
 
 // Ordem do rodízio agora (todos os cargos VEEM, só leitura).
@@ -48,7 +51,7 @@ export function useQueueSettings() {
 export function useUpdateQueue() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (dto: Partial<Pick<QueueSettings, "enabled" | "slaMinutes" | "memberIds" | "swatMemberIds">>) =>
+    mutationFn: async (dto: Partial<Pick<QueueSettings, "enabled" | "slaMinutes" | "memberIds" | "swatMemberIds" | "sdrMemberIds">>) =>
       (await api.put<QueueSettings>("/lead-queue/settings", dto)).data,
     onSuccess: () => qc.invalidateQueries({ queryKey: ["lead-queue"] }),
   });
@@ -63,9 +66,9 @@ export interface DistribuirResult {
 export function useDistribuirLead() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (arg: string | { leadId: string; swat?: boolean }) => {
-      const { leadId, swat } = typeof arg === "string" ? { leadId: arg, swat: false } : arg;
-      return (await api.post<DistribuirResult>(`/lead-queue/distribuir/${leadId}`, swat ? { swat: true } : {})).data;
+    mutationFn: async (arg: string | { leadId: string; swat?: boolean; sdr?: boolean }) => {
+      const { leadId, swat, sdr } = typeof arg === "string" ? { leadId: arg, swat: false, sdr: false } : arg;
+      return (await api.post<DistribuirResult>(`/lead-queue/distribuir/${leadId}`, swat ? { swat: true } : sdr ? { sdr: true } : {})).data;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["lead-queue", "board"] });

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { X, Trash2, Loader2, FolderOpen } from "lucide-react";
 import { api, getApiErrorMessage } from "@/lib/api";
+import { getStoredUser } from "@/lib/auth";
 import { useQueryClient } from "@tanstack/react-query";
 
 type Importacao = { id: string; nome: string; userName: string; total: number; restantes: number; createdAt: string };
@@ -56,6 +57,21 @@ export function ImportacoesModal({ onClose, onDone }: { onClose: () => void; onD
     }
   };
 
+  // Planilha do Diretor → Fila SDR (Rodrigo 30/11): leads ainda com o Diretor, em Novo Lead, entram na fila SDR (15 min).
+  const isDiretor = getStoredUser()?.role === "diretor";
+  const mandarParaSdr = async (imp: Importacao) => {
+    if (!window.confirm(`Mandar a planilha "${imp.nome}" para a Fila SDR? Cada lead que ainda está com você em Novo Lead vai pra um SDR de plantão, com 15 min pra passar pra Primeiro Contato (senão vai pro próximo SDR).`)) return;
+    setMandando(imp.id);
+    try {
+      const { data } = await api.post<{ naFila: number }>(`/lead-queue/planilha/${imp.id}/sdr`);
+      onDone(`🎧 Planilha "${imp.nome}": ${data.naFila} lead(s) entrando na Fila SDR.`);
+    } catch (err) {
+      setErro(getApiErrorMessage(err, "Falha ao mandar para a Fila SDR."));
+    } finally {
+      setMandando(null);
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,.6)" }} onClick={onClose}>
       <div
@@ -98,6 +114,17 @@ export function ImportacoesModal({ onClose, onDone }: { onClose: () => void; onD
               >
                 {mandando === imp.id ? <Loader2 size={15} className="animate-spin" /> : "📣"} Fila da equipe
               </button>
+              {isDiretor && (
+                <button
+                  onClick={() => mandarParaSdr(imp)}
+                  disabled={!!mandando || imp.restantes === 0}
+                  className="px-3 py-2 rounded-xl text-sm font-medium flex items-center gap-1.5 disabled:opacity-50 flex-shrink-0"
+                  style={{ background: "rgba(56,189,248,.12)", color: "#38bdf8", border: "1px solid rgba(56,189,248,.35)" }}
+                  title="Mandar os leads que estão com você para a Fila SDR"
+                >
+                  🎧 Fila SDR
+                </button>
+              )}
               <button
                 onClick={() => apagar(imp)}
                 disabled={!!apagando || imp.restantes === 0}

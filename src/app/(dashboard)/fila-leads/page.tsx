@@ -135,6 +135,8 @@ export default function FilaLeadsPage() {
 
       <FilaSwat isDiretor={isDiretor} />
 
+      <FilaSwat isDiretor={isDiretor} tipo="sdr" />
+
       {/* Configuração — só o Diretor mexe */}
       {isDiretor && (
       <div className="rounded-2xl border p-4 space-y-4" style={card}>
@@ -306,6 +308,7 @@ export default function FilaLeadsPage() {
           {[
             { titulo: "📥 Fila normal", m: board },
             { titulo: "🛡️ Fila SWAT", m: (board as any)?.swat },
+            { titulo: "🎧 Fila SDR", m: (board as any)?.sdr },
           ].map(({ titulo, m }, i) => (
             <div key={titulo} className={i > 0 ? "mt-5 pt-4 border-t" : ""} style={{ borderColor: "var(--border)" }}>
               <div className="text-sm font-medium mb-2" style={{ color: "var(--foreground)" }}>{titulo}</div>
