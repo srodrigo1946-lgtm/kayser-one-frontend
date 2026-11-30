@@ -15,10 +15,12 @@ type Importacao = {
   createdAt: string;
   naEquipe?: number;
   naSdr?: number;
+  naSwat?: number;
   podeEquipe?: boolean;
+  doDiretor?: boolean;
 };
-type Destino = "nenhuma" | "equipe" | "sdr";
-const destinoDe = (i: Importacao): Destino => (i.naSdr ? "sdr" : i.naEquipe ? "equipe" : "nenhuma");
+type Destino = "nenhuma" | "equipe" | "sdr" | "swat";
+const destinoDe = (i: Importacao): Destino => (i.naSwat ? "swat" : i.naSdr ? "sdr" : i.naEquipe ? "equipe" : "nenhuma");
 
 /** Planilhas importadas + "Apagar todos desta planilha" (subiu errado). */
 export function ImportacoesModal({ onClose, onDone }: { onClose: () => void; onDone: (msg: string) => void }) {
@@ -57,23 +59,37 @@ export function ImportacoesModal({ onClose, onDone }: { onClose: () => void; onD
   // Chave da planilha (Rodrigo 30/11): Nenhuma / Fila da equipe / Fila SDR. Troca só os leads que a IA ainda não chamou.
   const [mandando, setMandando] = useState<string | null>(null);
   const isDiretor = getStoredUser()?.role === "diretor";
-  const NOME: Record<Destino, string> = { nenhuma: "nenhuma fila", equipe: "Fila da Equipe", sdr: "Fila SDR" };
+  const NOME: Record<Destino, string> = { nenhuma: "nenhuma fila", equipe: "Fila da Equipe", sdr: "Fila SDR", swat: "Fila SWAT" };
+  const nomeDe = (imp: Importacao, d: Destino) => (d === "nenhuma" && imp.doDiretor ? "fila normal" : NOME[d]);
   const trocar = async (imp: Importacao, destino: Destino) => {
     if (destino === destinoDe(imp)) return;
     const aviso =
       destino === "nenhuma"
-        ? "A IA para de chamar os clientes dela que ainda não foram chamados."
-        : `A IA Kayser chama cada cliente que ainda não foi chamado (9h–22h); quem disser SIM vai pra ${destino === "sdr" ? "Fila SDR (15 min)" : "os corretores do rodízio da equipe"}, quem disser NÃO sai do Kayser.`;
-    if (!window.confirm(`Passar a planilha "${imp.nome}" para ${NOME[destino]}? ${aviso}`)) return;
+        ? imp.doDiretor
+          ? "Os clientes que a IA ainda não chamou voltam pro caminho normal (Corujão / fila de sempre)."
+          : "A IA para de chamar os clientes dela que ainda não foram chamados."
+        : `A IA Kayser chama cada cliente que ainda não foi chamado (9h–22h); quem disser SIM vai pra ${destino === "equipe" ? "os corretores do rodízio da equipe" : `${NOME[destino]} (15 min)`}, quem disser NÃO sai do Kayser.`;
+    if (!window.confirm(`Passar a planilha "${imp.nome}" para ${nomeDe(imp, destino)}? ${aviso}`)) return;
     setMandando(imp.id);
     try {
       const { data } = await api.post<{ naFila: number }>(`/leads/import/${imp.id}/destino`, { destino });
       setLista((l) =>
         (l ?? []).map((x) =>
-          x.id === imp.id ? { ...x, naEquipe: destino === "equipe" ? data.naFila : 0, naSdr: destino === "sdr" ? data.naFila : 0 } : x
+          x.id === imp.id
+            ? {
+                ...x,
+                naEquipe: destino === "equipe" ? data.naFila : 0,
+                naSdr: destino === "sdr" ? data.naFila : 0,
+                naSwat: destino === "swat" ? data.naFila : 0,
+              }
+            : x
         )
       );
-      onDone(destino === "nenhuma" ? `Planilha "${imp.nome}": fora das filas.` : `Planilha "${imp.nome}": ${data.naFila} lead(s) na ${NOME[destino]}.`);
+      onDone(
+        destino === "nenhuma"
+          ? `Planilha "${imp.nome}": ${imp.doDiretor ? "de volta pra fila normal" : "fora das filas"}.`
+          : `Planilha "${imp.nome}": ${data.naFila} lead(s) pra IA chamar — SIM vai pra ${NOME[destino]}.`
+      );
     } catch (err) {
       setErro(getApiErrorMessage(err, "Não consegui trocar a fila da planilha."));
     } finally {
@@ -124,9 +140,14 @@ export function ImportacoesModal({ onClose, onDone }: { onClose: () => void; onD
               >
                 {(
                   [
-                    ["nenhuma", "Nenhuma", "var(--muted-foreground)"],
+                    ["nenhuma", imp.doDiretor ? "Fila normal" : "Nenhuma", "var(--foreground)"],
                     ...(imp.podeEquipe ? [["equipe", "📣 Equipe", "#22c55e"]] : []),
-                    ...(isDiretor ? [["sdr", "🎧 SDR", "#38bdf8"]] : []),
+                    ...(isDiretor && imp.doDiretor
+                      ? [
+                          ["sdr", "🎧 SDR", "#38bdf8"],
+                          ["swat", "🛡 SWAT", "#facc15"],
+                        ]
+                      : []),
                   ] as [Destino, string, string][]
                 ).map(([d, rotulo, cor]) => {
                   const ativo = destinoDe(imp) === d;
@@ -139,7 +160,7 @@ export function ImportacoesModal({ onClose, onDone }: { onClose: () => void; onD
                       disabled={!!mandando || imp.restantes === 0}
                       className="px-3 py-2 text-sm font-medium disabled:opacity-50"
                       style={ativo ? { background: `color-mix(in srgb, ${cor} 22%, transparent)`, color: cor } : { color: "var(--muted-foreground)" }}
-                      title={d === "nenhuma" ? "Fora das filas" : `Passar pra ${NOME[d]}`}
+                      title={`Passar pra ${nomeDe(imp, d)}`}
                     >
                       {mandando === imp.id && !ativo ? <Loader2 size={14} className="animate-spin inline" /> : rotulo}
                     </button>
