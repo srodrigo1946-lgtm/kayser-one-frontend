@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { X, Plus, Trash2, Loader2, Upload } from "lucide-react";
-import { getApiErrorMessage } from "@/lib/api";
+import { api, getApiErrorMessage } from "@/lib/api";
 import { getStoredUser } from "@/lib/auth";
 import { useImportLeads } from "@/hooks/use-leads";
 import { useKanbanColumns } from "@/hooks/use-kanban";
@@ -37,6 +37,8 @@ export function ImportModal({ file, onClose, onDone }: { file: File; onClose: ()
   // Fila da Equipe: só gestor abaixo do Diretor (a do Diretor é a fila central, com check-in).
   const podeFilaEquipe = isGestor && !isDiretor;
   const [filaEquipe, setFilaEquipe] = useState(false);
+  // Planilha do Diretor → Fila SDR (Rodrigo 30/11).
+  const [filaSdr, setFilaSdr] = useState(false);
 
   const setLote = (i: number, k: keyof Lote, v: string) => setLotes((ls) => ls.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
   const totalLotes = lotes.reduce((a, l) => a + (Number(l.quantidade) || 0), 0);
@@ -75,7 +77,17 @@ export function ImportModal({ file, onClose, onDone }: { file: File; onClose: ()
       const lotesTxt = (res.porLote ?? []).length
         ? ` Lotes: ${(res.porLote ?? []).map((n, i) => `${i + 1}º = ${n}`).join(", ")}; resto na coluna padrão = ${res.restante ?? 0}.`
         : "";
-      onDone(`Importação concluída${time ? ` (${time})` : ""}: ${partes.join(", ")} — de ${res.total} linhas.${lotesTxt}`);
+      let sdrTxt = "";
+      const importId = (res as any).importId as string | undefined;
+      if (isDiretor && filaSdr && importId) {
+        try {
+          const { data } = await api.post<{ naFila: number }>(`/lead-queue/planilha/${importId}/sdr`);
+          sdrTxt = ` 🎧 ${data.naFila} lead(s) entrando na Fila SDR.`;
+        } catch (err) {
+          sdrTxt = ` ⚠️ Fila SDR: ${getApiErrorMessage(err, "não consegui mandar")} — use "Planilhas importadas" → 🎧 Fila SDR.`;
+        }
+      }
+      onDone(`Importação concluída${time ? ` (${time})` : ""}: ${partes.join(", ")} — de ${res.total} linhas.${lotesTxt}${sdrTxt}`);
     } catch (err) {
       setErro(getApiErrorMessage(err, "Falha ao importar a planilha."));
     }
@@ -124,6 +136,19 @@ export function ImportModal({ file, onClose, onDone }: { file: File; onClose: ()
               <span className="block text-xs" style={{ color: "var(--muted-foreground)" }}>
                 O K1 chama cada cliente pelo WhatsApp (9h às 22h, sem check-in). Quem responder com interesse vai em rodízio para os
                 corretores que você marcar em Fila de Leads. Começa quando o Diretor ligar a sua fila.
+              </span>
+            </span>
+          </label>
+        )}
+
+        {isDiretor && (
+          <label className="mt-4 flex items-start gap-2 p-3 rounded-xl border cursor-pointer" style={{ borderColor: filaSdr ? "#38bdf8" : "var(--border)", background: filaSdr ? "#38bdf814" : "transparent" }}>
+            <input type="checkbox" className="mt-0.5" checked={filaSdr} onChange={(e) => setFilaSdr(e.target.checked)} />
+            <span className="text-sm" style={{ color: "var(--foreground)" }}>
+              <b>🎧 Mandar para a Fila SDR</b>
+              <span className="block text-xs" style={{ color: "var(--muted-foreground)" }}>
+                Os leads que ficarem com você em Novo Lead vão pros SDR de plantão (com check-in), com 15 min pra passar pra Primeiro
+                Contato — senão vão pro próximo SDR. Sem SDR de plantão, esperam um SDR.
               </span>
             </span>
           </label>

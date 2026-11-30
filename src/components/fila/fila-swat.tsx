@@ -34,7 +34,7 @@ const GRUPO = {
       <>
         Recebe os leads do <strong>formulário Meta</strong> e das <strong>planilhas do Diretor</strong>. Só recebe quem está no grupo{" "}
         <strong>e fez check-in</strong> no plantão. Prazo de <strong>15 min</strong> pra tirar de Novo Lead (Primeiro Contato); senão
-        passa pro próximo SDR. Sem ninguém no grupo, o formulário vai pra fila normal.
+        passa pro próximo SDR. Lead SDR nunca vai pra fila normal: sem SDR de plantão, espera um SDR.
       </>
     ),
   },

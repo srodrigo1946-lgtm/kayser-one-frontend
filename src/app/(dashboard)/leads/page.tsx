@@ -479,7 +479,7 @@ export default function LeadsPage() {
                       {(() => {
                         const oi = origemInfo(lead);
                         // Selo da fila (SWAT / Bolsão): só o Diretor vê (Rodrigo 20/11).
-                        const fila = !isDiretor ? null : (lead as any).bolsao ? { t: "📥 Bolsão", c: "#f59e0b" } : (lead as any).swat ? { t: "🛡️ SWAT", c: "#ef4444" } : null;
+                        const fila = !isDiretor ? null : (lead as any).bolsao ? { t: "📥 Bolsão", c: "#f59e0b" } : (lead as any).swat ? { t: "🛡️ SWAT", c: "#ef4444" } : (lead as any).sdr ? { t: "🎧 SDR", c: "#38bdf8" } : null;
                         return (
                           <div className="flex flex-col items-start gap-1">
                             {fila && (
