@@ -59,7 +59,7 @@ export default function ConfiguracoesPage() {
     <div>
       <Header title="Configurações" subtitle="Gerencie sua conta e preferências" />
       <div className="p-6 flex gap-6">
-        <div className="w-56 rounded-2xl border p-2 h-fit" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
+        <div className="w-56 shrink-0 rounded-2xl border p-2 h-fit" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
           {visibleTabs.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
@@ -76,7 +76,8 @@ export default function ConfiguracoesPage() {
           ))}
         </div>
 
-        <div className="flex-1 space-y-4">
+        {/* min-w-0: conteúdo comprido (chave, nome de arquivo) não estica a página nem cobre o menu (01/12). */}
+        <div className="flex-1 min-w-0 space-y-4">
           {activeTab === "perfil" && <ProfileForm />}
           {activeTab === "perfil" && <RecoveryCodeCard />}
 
