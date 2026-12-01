@@ -318,9 +318,16 @@ function ColumnEditor({
   );
 }
 
+const QUADRO = {
+  normal: { titulo: "Kanban", botao: "Kanban", cor: "var(--primary)" },
+  swat: { titulo: "Kanban SWAT", botao: "🛡️ Kanban SWAT", cor: "#facc15" },
+  sdr: { titulo: "Kanban SDR", botao: "🎧 Kanban SDR", cor: "#38bdf8" },
+};
+
 export default function KanbanPage() {
   // Kanban SWAT (11/11): leads SWAT ficam num quadro separado.
-  const [quadro, setQuadro] = useState<"normal" | "swat">("normal");
+  // Kanban SDR (01/12): mesmo esquema, leads da fila SDR.
+  const [quadro, setQuadro] = useState<"normal" | "swat" | "sdr">("normal");
   const { data: board, isLoading, isError } = useKanbanBoard(quadro);
   const { data: pendentes } = usePendentes();
   const dueByLead = new Map((pendentes ?? []).map((p) => [p.leadId, p.dueAt]));
@@ -444,10 +451,13 @@ export default function KanbanPage() {
 
   return (
     <div className="h-full flex flex-col">
-      <Header title={quadro === "swat" ? "Kanban SWAT" : "Kanban"} subtitle={quadro === "swat" ? "Leads qualificados da fila SWAT" : "Fluxo comercial de leads"} />
+      <Header
+        title={QUADRO[quadro].titulo}
+        subtitle={quadro === "swat" ? "Leads qualificados da fila SWAT" : quadro === "sdr" ? "Leads da fila SDR (formulário Meta e planilha do Diretor)" : "Fluxo comercial de leads"}
+      />
 
       <div className="px-6 pt-3 flex items-center gap-1">
-        {(["normal", "swat"] as const).map((q) => (
+        {(["normal", "swat", "sdr"] as const).map((q) => (
           <button
             key={q}
             onClick={() => {
@@ -458,11 +468,11 @@ export default function KanbanPage() {
             className="px-4 py-1.5 rounded-lg text-sm font-semibold border"
             style={
               quadro === q
-                ? { background: q === "swat" ? "#facc15" : "var(--primary)", color: q === "swat" ? "#0a0a0a" : "white", borderColor: "transparent" }
+                ? { background: QUADRO[q].cor, color: q === "normal" ? "white" : "#0a0a0a", borderColor: "transparent" }
                 : { background: "var(--card)", color: "var(--muted-foreground)", borderColor: "var(--border)" }
             }
           >
-            {q === "swat" ? "🛡️ Kanban SWAT" : "Kanban"}
+            {QUADRO[q].botao}
           </button>
         ))}
       </div>

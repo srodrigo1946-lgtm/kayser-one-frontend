@@ -5,7 +5,7 @@ import { api } from "@/lib/api";
 import type { KanbanColumn } from "@/types";
 
 // fila: "normal" (Kanban sem os SWAT), "swat" (Kanban SWAT) ou vazio = todos (painéis).
-export function useKanbanBoard(fila?: "normal" | "swat") {
+export function useKanbanBoard(fila?: "normal" | "swat" | "sdr") {
   return useQuery({
     queryKey: ["kanban", "board", fila ?? "todos"],
     queryFn: async () => {
