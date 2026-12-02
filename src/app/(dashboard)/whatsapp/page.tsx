@@ -177,6 +177,8 @@ export default function WhatsAppPage() {
   const send = useSendWhatsapp();
   const sendMedia = useSendWhatsappMedia();
   const [showEmojis, setShowEmojis] = useState(false);
+  // Mensagens prontas (Rodrigo 02/12): abre sozinho quando o lead acabou de chegar; o botão 💬 abre a qualquer hora.
+  const [verProntas, setVerProntas] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const assign = useAssignConversation();
   const setEtiquetas = useSetEtiquetas();
@@ -645,6 +647,46 @@ export default function WhatsAppPage() {
               )}
             </div>
 
+            {/* 3 mensagens prontas pra editar na hora da transferência (Rodrigo 02/12): aparecem enquanto
+                ninguém da equipe escreveu (só a IA / os avisos automáticos), ou pelo botão 💬. Clicar põe na caixa pra editar. */}
+            {(() => {
+              const auto = (t: string) => /especialista \*|Recebemos seu (contato|cadastro)/.test(t);
+              const ninguemEscreveu = !(thread?.messages ?? []).some((m) => m.direction === "out" && !m.isAI && !auto(m.content || ""));
+              if (gravando || message.trim() || !(verProntas || ninguemEscreveu)) return null;
+              const primeiro = (s?: string | null) => {
+                const p = (s || "").trim().split(/\s+/)[0] || "";
+                return p && /[a-zà-ú]/i.test(p) ? p.charAt(0).toUpperCase() + p.slice(1).toLowerCase() : "";
+              };
+              const cli = primeiro(selected.lead?.name || displayName(selected));
+              const eu = primeiro(getStoredUser()?.name);
+              const emp = selected.lead?.empreendimento;
+              const oi = cli ? `Olá, ${cli}!` : "Olá!";
+              const prontas = [
+                `${oi} Tudo bem? Aqui é ${eu || "o especialista"}, da Kayser 😊 Vou te acompanhar a partir de agora${emp ? ` no *${emp}*` : ""}. Posso te fazer umas perguntas rápidas pra te mostrar as melhores opções?`,
+                `${cli ? `Oi, ${cli}!` : "Oi!"} Sou ${eu || "o especialista"}, da Kayser. Me conta: você está procurando pra *morar* ou pra *investir*?`,
+                `${cli ? `${cli}, que` : "Que"} tal conhecer o decorado pessoalmente? Tenho horários essa semana no stand${emp ? ` do *${emp}*` : ""}. Qual dia fica melhor pra você?`,
+              ];
+              return (
+                <div className="px-2 md:px-3 pt-2 flex flex-col gap-1.5 border-t" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
+                  <div className="text-xs" style={{ color: "var(--muted-foreground)" }}>💬 Mensagens prontas — clique, edite e envie:</div>
+                  {prontas.map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => {
+                        setMessage(p);
+                        setVerProntas(false);
+                      }}
+                      className="text-left text-xs px-3 py-2 rounded-xl border hover:opacity-80"
+                      style={{ background: "var(--secondary)", borderColor: "var(--border)", color: "var(--foreground)" }}
+                    >
+                      {p}
+                    </button>
+                  ))}
+                </div>
+              );
+            })()}
+
             <div className="p-2 md:p-3 border-t flex items-center gap-2 relative" style={{ background: "var(--card)", borderColor: "var(--border)", paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}>
               {showEmojis && (
                 <div
@@ -672,6 +714,16 @@ export default function WhatsAppPage() {
                 style={{ background: "var(--secondary)", color: "var(--muted-foreground)" }}
               >
                 <Smile size={18} />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setVerProntas((v) => !v)}
+                title="Mensagens prontas"
+                className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 text-base"
+                style={{ background: verProntas ? "var(--primary)" : "var(--secondary)" }}
+              >
+                💬
               </button>
 
               {/* Anexo: imagem, PDF ou Excel */}
