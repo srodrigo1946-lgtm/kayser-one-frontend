@@ -494,7 +494,16 @@ export default function WhatsAppPage() {
                     const d = String(selected.lead?.phone || selected.lead?.whatsapp || selected.remoteJid || "").split("@")[0].replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
                     if (!d) return null;
                     const fone = d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : d.length === 10 ? `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}` : d;
-                    return <span>📱 <strong style={{ color: "var(--foreground)" }}>{fone}</strong> · </span>;
+                    // Clicar no número abre a conversa direto no WhatsApp (Rodrigo 02/12).
+                    return (
+                      <span>
+                        📱{" "}
+                        <a href={`https://wa.me/${d.length <= 11 ? `55${d}` : d}`} target="_blank" rel="noopener noreferrer" title="Abrir no WhatsApp" className="underline" style={{ color: "#22c55e", fontWeight: 700 }}>
+                          {fone}
+                        </a>{" "}
+                        ·{" "}
+                      </span>
+                    );
                   })()}
                   Atendente: {selected.assignedTo?.name ?? "não atribuído"}
                   {(() => {
