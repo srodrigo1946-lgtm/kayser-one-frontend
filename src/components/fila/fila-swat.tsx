@@ -32,7 +32,7 @@ const GRUPO = {
     campo: "sdrMemberIds" as const,
     descricao: (
       <>
-        Recebe os leads do <strong>formulário Meta</strong> e das <strong>planilhas do Diretor</strong> (planilha: a IA Kayser chama
+        Recebe os leads dos <strong>formulários Meta com &quot;SDR&quot; no nome</strong> (os outros, como Ilha Stay, vão pra fila normal) e das <strong>planilhas do Diretor</strong> (planilha: a IA Kayser chama
         primeiro e só quem diz SIM vem pra cá). A <strong>IA Kayser atende primeiro</strong> (até 30 min) e tenta agendar a visita
         no stand; marcou a visita ou passou o tempo → vai pro SDR, já com a visita na agenda. Só recebe quem está no grupo{" "}
         <strong>e fez check-in</strong> no plantão. Prazo de <strong>15 min</strong> pra tirar de Novo Lead (Primeiro Contato); senão
