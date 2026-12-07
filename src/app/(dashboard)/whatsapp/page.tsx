@@ -588,6 +588,30 @@ export default function WhatsAppPage() {
             />
 
             <div className="flex-1 overflow-y-auto p-3 md:p-4 space-y-3" style={{ background: "var(--background)" }}>
+              {/* Formulário/anúncio do lead (Rodrigo 07/12): SÓ a equipe vê — não vai pro cliente. */}
+              {(() => {
+                const obs = selected?.lead?.observacoes || "";
+                const i = obs.indexOf("Respostas do formulário:");
+                if (i < 0) return null;
+                const linhas = obs.slice(i + 24).split("\n").map((l) => l.trim()).filter((l) => /^[^:]{2,80}:\s*\S/.test(l));
+                if (!linhas.length) return null;
+                return (
+                  <div className="mx-auto max-w-[520px] rounded-xl px-4 py-3 text-sm" style={{ background: "rgba(217,173,85,.10)", border: "1px solid rgba(217,173,85,.45)" }}>
+                    <p className="font-semibold mb-1" style={{ color: "#f1d38f" }}>
+                      📋 Formulário do anúncio{selected?.lead?.campanha ? ` · ${selected.lead.campanha}` : ""}
+                      <span className="ml-2 text-xs font-normal opacity-70">(só a equipe vê)</span>
+                    </p>
+                    {linhas.map((l) => {
+                      const [p, ...r] = l.split(":");
+                      return (
+                        <p key={l} className="leading-relaxed">
+                          <span className="opacity-70">{p}:</span> <strong>{r.join(":").trim()}</strong>
+                        </p>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
               {(thread?.messages ?? []).map((msg, idx, todas) => (
                 <div key={msg.id} className={`flex ${msg.direction === "out" ? "justify-end" : "justify-start"}`}>
                   <div className="max-w-[85%] md:max-w-[70%] rounded-2xl px-3 md:px-4 py-2.5 break-words" style={{ background: msg.direction === "out" ? "var(--primary)" : "var(--card)", color: msg.direction === "out" ? "white" : "var(--foreground)" }}>
