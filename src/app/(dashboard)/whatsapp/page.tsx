@@ -661,7 +661,10 @@ export default function WhatsAppPage() {
                         </button>
                       )}
                       {msg.editadaEm && <span className="mr-1">editada ·</span>}
-                      {new Date(msg.createdAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+                      {/* Dia + data + hora (Rodrigo 08/12: "enviou no sábado, coloca data e horário"). */}
+                      {new Date(msg.createdAt)
+                        .toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
+                        .replace(".,", ",")}
                     </p>
                   </div>
                 </div>
