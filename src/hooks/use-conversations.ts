@@ -37,15 +37,17 @@ export interface ChatMessageItem {
   createdAt: string;
 }
 
-export function useConversations() {
+/** Só as 300 mais recentes (08/12 — a lista inteira travava o Chrome); `busca` procura as antigas no servidor. */
+export function useConversations(busca = "") {
   return useQuery({
-    queryKey: ["conversations"],
+    queryKey: ["conversations", { busca }],
+    placeholderData: (anterior) => anterior,
     // Lista de conversas atualiza sozinha a cada 5s (mensagem/lead novo aparece rápido).
     refetchInterval: 5000,
     refetchIntervalInBackground: true,
     refetchOnWindowFocus: true,
     queryFn: async () => {
-      const { data } = await api.get<ConversationItem[]>("/conversations");
+      const { data } = await api.get<ConversationItem[]>("/conversations", { params: busca ? { busca } : {} });
       return data;
     },
   });

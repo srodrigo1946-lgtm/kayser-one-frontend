@@ -152,7 +152,14 @@ function SeloFila({ lead }: { lead?: any }) {
 }
 
 export default function WhatsAppPage() {
-  const { data: conversations } = useConversations();
+  const [search, setSearch] = useState("");
+  // Busca vai pro servidor (acha conversa antiga fora das 300 recentes), 400 ms depois de parar de digitar.
+  const [busca, setBusca] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setBusca(search.trim()), 400);
+    return () => clearTimeout(t);
+  }, [search]);
+  const { data: conversations } = useConversations(busca);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // Conversas rodam pela estrutura do CRM (número central). Só o Diretor conecta/
   // reconecta o número pelo QR; os cargos não conectam WhatsApp próprio.
@@ -221,7 +228,6 @@ export default function WhatsAppPage() {
   const setEtiqueta = (conv: ConversationItem, key: string) => {
     setEtiquetas.mutate({ conversationId: conv.id, etiquetas: key ? [key] : [] });
   };
-  const [search, setSearch] = useState("");
   const [qr, setQr] = useState<string | null>(null);
   const [connecting, setConnecting] = useState(false);
 
@@ -259,8 +265,11 @@ export default function WhatsAppPage() {
     if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
   };
 
+  // Filtro local = resposta imediata enquanto digita (nome ou telefone); o servidor traz as antigas.
+  const digBusca = search.replace(/\D/g, "");
   const list = (conversations ?? []).filter((c) =>
-    (c.lead?.name || c.contactName || c.remoteJid || "").toLowerCase().includes(search.toLowerCase())
+    `${c.lead?.name || ""} ${c.contactName || ""}`.toLowerCase().includes(search.trim().toLowerCase()) ||
+    (digBusca.length >= 4 && `${c.remoteJid || ""} ${c.lead?.phone || ""}`.replace(/\D/g, "").includes(digBusca))
   );
   const selected: ConversationItem | undefined = list.find((c) => c.id === selectedId) ?? thread?.conversation;
 
