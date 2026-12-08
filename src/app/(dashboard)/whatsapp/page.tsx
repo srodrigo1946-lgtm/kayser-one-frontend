@@ -185,6 +185,14 @@ export default function WhatsAppPage() {
   const { data: teamUsers } = useUsers();
   const { data: board } = useKanbanBoard();
   const [message, setMessage] = useState("");
+  // Caixa de texto cresce enquanto digita, igual WhatsApp (Rodrigo 08/12); volta a 1 linha ao enviar.
+  const caixaRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const el = caixaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+  }, [message]);
   // Foto do empreendimento (cadastro de Imóveis) pro cartão do anúncio.
   const { data: imoveis } = useProperties();
   const fotoDoEmpreendimento = (nome?: string | null) => {
@@ -714,7 +722,7 @@ export default function WhatsAppPage() {
               );
             })()}
 
-            <div className="p-2 md:p-3 border-t flex items-center gap-2 relative" style={{ background: "var(--card)", borderColor: "var(--border)", paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}>
+            <div className="p-2 md:p-3 border-t flex items-end gap-2 relative" style={{ background: "var(--card)", borderColor: "var(--border)", paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}>
               {showEmojis && (
                 <div
                   className="absolute bottom-16 left-3 z-20 p-2 rounded-xl border shadow-lg grid grid-cols-10 gap-1 w-[320px]"
@@ -791,7 +799,22 @@ export default function WhatsAppPage() {
                 </>
               ) : (
                 <>
-                  <input placeholder="Digite uma mensagem..." value={message} onChange={(e) => setMessage(e.target.value)} onKeyDown={(e) => e.key === "Enter" && handleSend()} className="flex-1 min-w-0 px-3 py-2 rounded-xl border text-base md:text-sm outline-none" style={{ background: "var(--secondary)", borderColor: "var(--border)", color: "var(--foreground)" }} />
+                  {/* Enter envia; Shift+Enter quebra a linha (igual WhatsApp Web). */}
+                  <textarea
+                    ref={caixaRef}
+                    rows={1}
+                    placeholder="Digite uma mensagem... (Shift+Enter pula linha)"
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                        e.preventDefault();
+                        handleSend();
+                      }
+                    }}
+                    className="flex-1 min-w-0 px-3 py-2 rounded-xl border text-base md:text-sm outline-none resize-none overflow-y-auto leading-snug"
+                    style={{ background: "var(--secondary)", borderColor: "var(--border)", color: "var(--foreground)", maxHeight: 160 }}
+                  />
                   {message.trim() ? (
                     <button onClick={handleSend} disabled={send.isPending} className="w-10 h-10 md:w-9 md:h-9 rounded-xl flex items-center justify-center flex-shrink-0 disabled:opacity-50" style={{ background: "var(--primary)", color: "white" }}>
                       <Send size={16} />
