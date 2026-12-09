@@ -134,20 +134,36 @@ function plataforma(origem?: string | null): { label: string; emoji: string; fg:
   if (o.includes("insta")) return { label: "Instagram", emoji: "📸", fg: "#E1306C" };
   if (o.includes("face")) return { label: "Facebook", emoji: "📘", fg: "#1877F2" };
   if (o.includes("tiktok")) return { label: "TikTok", emoji: "🎵", fg: "#25F4EE" };
+  if (o.includes("google")) return { label: "Google Ads", emoji: "🔎", fg: "#ea4335" };
   return null;
 }
 
-/** Selo da fila do lead: 🛡️ SWAT ou 📥 Bolsão (Rodrigo 21/11). */
-function SeloFila({ lead }: { lead?: any }) {
-  if (!lead) return null;
+/** Selos do lead no cabeçalho da conversa (Rodrigo 08/12): fila + anúncio + origem, todos juntos. */
+function SelosLead({ conv }: { conv: any }) {
+  const lead = conv.lead;
+  const src = (lead?.source || "").toLowerCase();
+  const o = (lead?.origem || "").toLowerCase();
+  const p = plataforma(lead?.origem);
+  const selos: { t: string; c: string; title: string }[] = [];
+  if (lead?.bolsao) selos.push({ t: "📥 Bolsão", c: "#f59e0b", title: "Fila do lead" });
+  if (lead?.swat) selos.push({ t: "🛡️ SWAT", c: "#ef4444", title: "Fila do lead" });
   // Selo SDR só pro Diretor (Rodrigo 30/11).
-  const sdr = lead.sdr && getStoredUser()?.role === "diretor";
-  const s = lead.bolsao ? { t: "📥 Bolsão", c: "#f59e0b" } : lead.swat ? { t: "🛡️ SWAT", c: "#ef4444" } : sdr ? { t: "🎧 SDR", c: "#38bdf8" } : null;
-  if (!s) return null;
+  if (lead?.sdr && getStoredUser()?.role === "diretor") selos.push({ t: "🎧 SDR", c: "#38bdf8", title: "Fila do lead" });
+  if (conv.fromAd || src === "anuncio" || o === "anuncio" || o.includes("google")) selos.push({ t: "🎯 Anúncio", c: "#8b5cf6", title: "Lead de anúncio" });
+  if (p) selos.push({ t: `${p.emoji} ${p.label}`, c: p.fg, title: `Origem: ${p.label}` });
+  else if (src === "formulario_meta" || o.includes("formul")) selos.push({ t: "📝 Formulário Meta", c: "#0ea5e9", title: "Origem" });
+  else if (src === "planilha") selos.push({ t: "📊 Planilha", c: "#94a3b8", title: "Origem" });
+  else if (src === "manual" || src === "time") selos.push({ t: "✋ Manual", c: "#94a3b8", title: "Origem" });
+  else if (o === "site") selos.push({ t: "🌐 Site", c: "#94a3b8", title: "Origem" });
+  else if (lead) selos.push({ t: "💬 WhatsApp", c: "#22c55e", title: "Origem" });
   return (
-    <span className="text-[10px] px-1.5 py-0.5 rounded-full flex-shrink-0 font-bold" style={{ background: `${s.c}22`, color: s.c, border: `1px solid ${s.c}55` }} title="Fila do lead">
-      {s.t}
-    </span>
+    <>
+      {selos.map((s) => (
+        <span key={s.t} className="text-[10px] px-1.5 py-0.5 rounded-full flex-shrink-0 font-bold" style={{ background: `${s.c}22`, color: s.c, border: `1px solid ${s.c}55` }} title={s.title}>
+          {s.t}
+        </span>
+      ))}
+    </>
   );
 }
 
@@ -426,20 +442,7 @@ export default function WhatsAppPage() {
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-medium truncate flex items-center gap-1.5" style={{ color: "var(--foreground)" }}>
                     <span className="truncate">{displayName(conv)}</span>
-                    <SeloFila lead={conv.lead} />
-                    {conv.fromAd && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded-full flex-shrink-0" style={{ background: "var(--primary)", color: "white" }} title="Lead de anúncio">🎯 Anúncio</span>
-                    )}
-                    {conv.fromAd && plataforma(conv.lead?.origem) && (
-                      (() => {
-                        const p = plataforma(conv.lead?.origem)!;
-                        return (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded-full flex-shrink-0" style={{ background: `${p.fg}22`, color: p.fg }} title={`Origem: ${p.label}`}>
-                            {p.emoji} {p.label}
-                          </span>
-                        );
-                      })()
-                    )}
+                    <SelosLead conv={conv} />
                   </div>
                   <div className="text-xs truncate" style={{ color: "var(--muted-foreground)" }}>{conv.lastMessage}</div>
                   {(() => {
@@ -487,20 +490,7 @@ export default function WhatsAppPage() {
               <div className="flex-1 min-w-0">
                 <div className="font-medium text-sm truncate flex items-center gap-1.5" style={{ color: "var(--foreground)" }}>
                   <span className="truncate">{displayName(selected)}</span>
-                  {selected.fromAd && (
-                    <span className="text-[10px] px-1.5 py-0.5 rounded-full flex-shrink-0" style={{ background: "var(--primary)", color: "white" }} title="Lead de anúncio">🎯 Anúncio</span>
-                  )}
-                  {selected.fromAd && plataforma(selected.lead?.origem) && (
-                    (() => {
-                      const p = plataforma(selected.lead?.origem)!;
-                      return (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded-full flex-shrink-0" style={{ background: `${p.fg}22`, color: p.fg }} title={`Origem: ${p.label}`}>
-                          {p.emoji} {p.label}
-                        </span>
-                      );
-                    })()
-                  )}
-                  <SeloFila lead={selected.lead} />
+                  <SelosLead conv={selected} />
                   {selected.lead?.empreendimento && (
                     <span className="text-[10px] px-1.5 py-0.5 rounded-full truncate max-w-[220px]" style={{ background: "var(--secondary)", color: "var(--foreground)", border: "1px solid var(--border)" }} title={`Empreendimento: ${selected.lead.empreendimento}`}>
                       🏢 {selected.lead.empreendimento}
