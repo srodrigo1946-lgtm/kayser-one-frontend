@@ -35,7 +35,11 @@ export default function DocumentosPage() {
   const [ordem, setOrdem] = useState(isDiretor ? "recente" : "nome");
   const [corretor, setCorretor] = useState("");
   const [mes, setMes] = useState("");
-  const { data: pastas, isLoading } = usePastasClientes({ busca, corretor, mes, ordem });
+  const { data: todas, isLoading } = usePastasClientes({ busca, corretor, mes, ordem });
+  // Pasta vazia = link pedido e cliente ainda não mandou nada: fica escondida, a não ser que peça.
+  const [verVazias, setVerVazias] = useState(false);
+  const vazias = (todas ?? []).filter((p) => !p.arquivos).length;
+  const pastas = (todas ?? []).filter((p) => verVazias || busca || p.arquivos > 0);
   const { data: equipe } = useUsers();
 
   const [aberta, setAberta] = useState<string | null>(null);
@@ -136,6 +140,12 @@ export default function DocumentosPage() {
                   <option key={u.id} value={u.id}>{u.name}</option>
                 ))}
               </select>
+            )}
+            {vazias > 0 && !busca && (
+              <label className="flex items-center gap-1 text-xs cursor-pointer" style={fraco}>
+                <input type="checkbox" checked={verVazias} onChange={(e) => setVerVazias(e.target.checked)} />
+                Mostrar {vazias} pasta(s) esperando o cliente enviar
+              </label>
             )}
           </div>
 
