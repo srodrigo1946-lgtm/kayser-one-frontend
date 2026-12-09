@@ -80,6 +80,35 @@ export default function DocumentosPage() {
     }
   };
 
+  // Gerente → corretores dele (Diretor define quem cuida do cliente).
+  const ativos = (equipe ?? []).filter((u: any) => u.active !== false);
+  const gerentes = ativos.filter((u: any) => ["gerente", "gerente_geral", "superintendente"].includes(u.role));
+  const [gerenteSel, setGerenteSel] = useState("");
+  const [corretorSel, setCorretorSel] = useState("");
+  const corretoresDoGerente = ativos.filter((u: any) => u.managerId === gerenteSel && u.role === "corretor");
+  const [salvandoResp, setSalvandoResp] = useState(false);
+  useEffect(() => {
+    setGerenteSel("");
+    setCorretorSel("");
+  }, [aberta]);
+  const definirResponsavel = async (leadId: string, nome: string) => {
+    const para = corretorSel || gerenteSel;
+    const quem = ativos.find((u: any) => u.id === para)?.name ?? "";
+    if (!window.confirm(`${nome} passa a ser cliente de ${quem}${corretorSel ? "" : " (gerente)"}. O lead e a conversa vão junto. Confirmar?`)) return;
+    setSalvandoResp(true);
+    try {
+      await api.post("/leads/transferir", { leadIds: [leadId], responsavelId: para });
+      setMsg(`✅ ${nome} agora está com ${quem}.`);
+      qc.invalidateQueries({ queryKey: ["doc-pasta", aberta] });
+      qc.invalidateQueries({ queryKey: ["doc-pastas"] });
+      qc.invalidateQueries({ queryKey: ["leads"] });
+    } catch (err) {
+      setMsg(getApiErrorMessage(err, "Não consegui definir o responsável."));
+    } finally {
+      setSalvandoResp(false);
+    }
+  };
+
   const baixar = async (id: string, nome: string) => {
     const { data: blob } = await api.get(`/documents/file/${id}`, { responseType: "blob" });
     const url = URL.createObjectURL(blob as Blob);
@@ -242,6 +271,28 @@ export default function DocumentosPage() {
                   </button>
                 )}
               </div>
+
+              {/* Diretor escolhe gerente e corretor do cliente (o lead e a conversa vão junto). */}
+              {isDiretor && pasta.leadId && (
+                <div className="flex flex-wrap items-center gap-2 mb-3 p-2 rounded-xl border text-sm" style={{ borderColor: "var(--border)" }}>
+                  <select value={gerenteSel} onChange={(e) => { setGerenteSel(e.target.value); setCorretorSel(""); }} className="rounded-lg border px-2 py-1" style={campo} aria-label="Gerente">
+                    <option value="">Gerente…</option>
+                    {gerentes.map((u: any) => <option key={u.id} value={u.id}>{u.name}</option>)}
+                  </select>
+                  <select value={corretorSel} onChange={(e) => setCorretorSel(e.target.value)} disabled={!gerenteSel} className="rounded-lg border px-2 py-1 disabled:opacity-50" style={campo} aria-label="Corretor">
+                    <option value="">{gerenteSel ? "Corretor… (ou fica com o gerente)" : "Corretor…"}</option>
+                    {corretoresDoGerente.map((u: any) => <option key={u.id} value={u.id}>{u.name}</option>)}
+                  </select>
+                  <button
+                    onClick={() => definirResponsavel(pasta.leadId!, pasta.nome)}
+                    disabled={!gerenteSel || salvandoResp}
+                    className="px-3 py-1 rounded-lg font-bold disabled:opacity-50"
+                    style={{ background: "#facc15", color: "#0a0a0a" }}
+                  >
+                    {salvandoResp ? "…" : "Definir"}
+                  </button>
+                </div>
+              )}
 
               {pasta.leadId && (
                 <div className="flex flex-wrap items-center gap-2 mb-4 p-2 rounded-xl border" style={{ borderColor: "var(--border)" }}>
