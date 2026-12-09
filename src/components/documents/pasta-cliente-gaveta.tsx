@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { FileText, Image as ImageIcon, Download, Loader2, Upload, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -19,6 +19,17 @@ export function PastaClienteGaveta({ leadId, onClose }: { leadId: string; onClos
   const [enviando, setEnviando] = useState(false);
   const [arrastando, setArrastando] = useState(false);
   const arquivoRef = useRef<HTMLInputElement>(null);
+
+  // A gaveta cobria o lado direito da conversa (fotos ficavam escondidas atrás dela e não dava
+  // pra arrastar). Com ela aberta, a página encolhe pra caber as duas lado a lado (no celular não).
+  useEffect(() => {
+    if (window.innerWidth < 768) return;
+    const raiz = document.documentElement;
+    raiz.style.paddingRight = "28rem";
+    return () => {
+      raiz.style.paddingRight = "";
+    };
+  }, []);
 
   // Foto/PDF arrastado da própria conversa (bolha do cliente) → pasta (08/12).
   const salvarDaConversa = async (messageId: string) => {
