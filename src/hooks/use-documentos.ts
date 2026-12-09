@@ -5,11 +5,18 @@ import { api } from "@/lib/api";
 import { blobSeguro } from "@/hooks/use-arquivo-protegido";
 
 export type PastaCliente = {
-  chave: string; nome: string; telefone: string | null; corretor: string | null;
+  chave: string; nome: string; telefone: string | null; corretor: string | null; gerente: string | null;
   arquivos: number; ultimoEnvio: string | null; criadaEm: string;
 };
 export type ArquivoCliente = { id: string; tipo: string; filename: string; contentType: string | null; uploadedAt: string };
-export type PastaAberta = { nome: string; telefone: string; leadId: string | null; arquivos: ArquivoCliente[] };
+export type PastaAberta = {
+  nome: string; telefone: string; leadId: string | null;
+  corretor: string | null; gerente: string | null; arquivos: ArquivoCliente[];
+};
+
+/** "Corretor: X · Gerente: Y" (o que existir). */
+export const equipeDoCliente = (p: { corretor: string | null; gerente: string | null }) =>
+  [p.corretor && `Corretor: ${p.corretor.trim()}`, p.gerente && `Gerente: ${p.gerente.trim()}`].filter(Boolean).join(" · ") || "Sem corretor";
 
 /** Tipos de documento (mesmas chaves do link que o cliente usa). */
 export const TIPOS_DOC: { key: string; label: string }[] = [

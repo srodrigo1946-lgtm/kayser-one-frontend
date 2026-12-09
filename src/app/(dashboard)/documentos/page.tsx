@@ -8,7 +8,7 @@ import { api, getApiErrorMessage } from "@/lib/api";
 import { getStoredUser } from "@/lib/auth";
 import { useUsers } from "@/hooks/use-users";
 import { useLeads } from "@/hooks/use-leads";
-import { usePastasClientes, usePastaCliente, abrirDocumento, TIPOS_DOC } from "@/hooks/use-documentos";
+import { usePastasClientes, usePastaCliente, abrirDocumento, TIPOS_DOC, equipeDoCliente } from "@/hooks/use-documentos";
 
 const data = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric" }) : "—";
@@ -168,8 +168,9 @@ export default function DocumentosPage() {
                   <span className="flex-1 min-w-0">
                     <span className="block font-medium truncate" style={{ color: "var(--foreground)" }}>{p.nome}</span>
                     <span className="block text-xs truncate" style={fraco}>
-                      {p.arquivos} arquivo(s) · último envio {data(p.ultimoEnvio)}{gestor && p.corretor ? ` · ${p.corretor}` : ""}
+                      {p.arquivos} arquivo(s) · último envio {data(p.ultimoEnvio)}
                     </span>
+                    <span className="block text-xs truncate" style={{ color: "#facc15" }}>{equipeDoCliente(p)}</span>
                   </span>
                 </button>
               ))}
@@ -214,6 +215,7 @@ export default function DocumentosPage() {
                 <div className="flex-1 min-w-0">
                   <h2 className="text-lg font-bold truncate" style={{ color: "var(--foreground)" }}>📁 {pasta.nome}</h2>
                   <div className="text-xs" style={fraco}>{pasta.telefone} · {pasta.arquivos.length} arquivo(s)</div>
+                  <div className="text-sm font-semibold mt-0.5" style={{ color: "#facc15" }}>{equipeDoCliente(pasta)}</div>
                 </div>
                 {pasta.leadId && (
                   <Link href={`/whatsapp?lead=${pasta.leadId}`} className="text-xs flex items-center gap-1 underline" style={fraco}>
