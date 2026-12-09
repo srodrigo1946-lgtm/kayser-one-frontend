@@ -639,7 +639,16 @@ export default function WhatsAppPage() {
                         />
                       )}
                     {msg.hasMedia && (
-                      <div className="mb-1">
+                      <div
+                        className={`mb-1 ${msg.mediaType !== "audio" && selected?.leadId ? "cursor-grab" : ""}`}
+                        // Arrastar a foto/PDF pra gaveta "Pasta do cliente" salva nos documentos (08/12).
+                        draggable={msg.mediaType !== "audio" && !!selected?.leadId}
+                        onDragStart={(e) => {
+                          e.dataTransfer.setData("application/x-k1-mensagem", msg.id);
+                          e.dataTransfer.effectAllowed = "copy";
+                        }}
+                        title={msg.mediaType !== "audio" && selected?.leadId ? "Arraste para a Pasta do cliente" : undefined}
+                      >
                         <Midia msg={msg} />
                       </div>
                     )}

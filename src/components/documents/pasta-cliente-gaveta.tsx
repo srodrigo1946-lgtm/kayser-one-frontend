@@ -20,6 +20,22 @@ export function PastaClienteGaveta({ leadId, onClose }: { leadId: string; onClos
   const [arrastando, setArrastando] = useState(false);
   const arquivoRef = useRef<HTMLInputElement>(null);
 
+  // Foto/PDF arrastado da própria conversa (bolha do cliente) → pasta (08/12).
+  const salvarDaConversa = async (messageId: string) => {
+    setEnviando(true);
+    setMsg("");
+    try {
+      await api.post(`/documents/da-mensagem/${messageId}`, { tipo });
+      setMsg("✅ Documento da conversa salvo na pasta.");
+      qc.invalidateQueries({ queryKey: ["doc-pasta", leadId] });
+      qc.invalidateQueries({ queryKey: ["doc-pastas"] });
+    } catch (err) {
+      setMsg(getApiErrorMessage(err, "Não consegui salvar esse arquivo da conversa."));
+    } finally {
+      setEnviando(false);
+    }
+  };
+
   const enviar = async (files: FileList | File[]) => {
     const lista = Array.from(files);
     if (!lista.length) return;
@@ -46,11 +62,10 @@ export function PastaClienteGaveta({ leadId, onClose }: { leadId: string; onClos
 
   const fraco = { color: "var(--muted-foreground)" };
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/40" onClick={onClose}>
-      <aside
-        className="w-full max-w-md h-full overflow-y-auto border-l p-4 flex flex-col"
+    // Sem fundo escuro: a conversa fica livre pra arrastar a foto/PDF do cliente pra cá.
+    <aside
+        className="fixed top-0 right-0 z-50 w-full max-w-md h-full overflow-y-auto border-l p-4 flex flex-col shadow-2xl"
         style={{ background: "var(--card)", borderColor: arrastando ? "#facc15" : "var(--border)" }}
-        onClick={(e) => e.stopPropagation()}
         onDragOver={(e) => {
           e.preventDefault();
           setArrastando(true);
@@ -59,7 +74,9 @@ export function PastaClienteGaveta({ leadId, onClose }: { leadId: string; onClos
         onDrop={(e) => {
           e.preventDefault();
           setArrastando(false);
-          enviar(e.dataTransfer.files);
+          const msgId = e.dataTransfer.getData("application/x-k1-mensagem");
+          if (msgId) salvarDaConversa(msgId);
+          else enviar(e.dataTransfer.files);
         }}
       >
         <div className="flex items-start gap-2 mb-3">
@@ -75,7 +92,7 @@ export function PastaClienteGaveta({ leadId, onClose }: { leadId: string; onClos
           style={{ borderColor: arrastando ? "#facc15" : "var(--border)" }}
         >
           <p className="text-sm mb-2" style={{ color: "var(--foreground)" }}>
-            {arrastando ? "Solte aqui para salvar na pasta" : "Arraste o arquivo aqui ou clique em Enviar arquivo"}
+            {arrastando ? "Solte aqui para salvar na pasta" : "Arraste aqui a foto/PDF da conversa (ou do computador), ou clique em Enviar arquivo"}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2">
             <select
@@ -130,6 +147,5 @@ export function PastaClienteGaveta({ leadId, onClose }: { leadId: string; onClos
           Abrir na aba Documentos
         </Link>
       </aside>
-    </div>
   );
 }
