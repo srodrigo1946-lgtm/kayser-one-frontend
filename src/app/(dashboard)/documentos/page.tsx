@@ -206,7 +206,7 @@ export default function DocumentosPage() {
         {/* Pasta aberta */}
         <section className="rounded-2xl border p-4 min-h-[300px]" style={card}>
           {!aberta ? (
-            <p className="text-sm" style={fraco}>Escolha uma pasta para ver os documentos.</p>
+            <p className="text-sm" style={fraco}>{msg || "Escolha uma pasta para ver os documentos."}</p>
           ) : abrindo || !pasta ? (
             <Loader2 className="animate-spin" />
           ) : (
@@ -221,6 +221,25 @@ export default function DocumentosPage() {
                   <Link href={`/whatsapp?lead=${pasta.leadId}`} className="text-xs flex items-center gap-1 underline" style={fraco}>
                     <MessageCircle className="w-3.5 h-3.5" /> Abrir conversa
                   </Link>
+                )}
+                {isDiretor && (todas ?? []).some((p) => p.chave === aberta) && (
+                  <button
+                    onClick={async () => {
+                      if (!window.confirm(`Excluir a pasta de ${pasta.nome} com ${pasta.arquivos.length} arquivo(s)? Apaga tudo do K1 e do armazenamento, e o link de documentos desse cliente para de funcionar. Não dá pra desfazer.`)) return;
+                      try {
+                        await api.delete(`/documents/pasta/${encodeURIComponent(aberta)}`);
+                        setAberta(null);
+                        setMsg(`🗑️ Pasta de ${pasta.nome} excluída.`);
+                        qc.invalidateQueries({ queryKey: ["doc-pastas"] });
+                      } catch (err) {
+                        setMsg(getApiErrorMessage(err, "Não consegui excluir a pasta."));
+                      }
+                    }}
+                    className="text-xs flex items-center gap-1 px-2 py-1 rounded-lg border"
+                    style={{ color: "#f87171", borderColor: "#f87171" }}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" /> Excluir pasta
+                  </button>
                 )}
               </div>
 
