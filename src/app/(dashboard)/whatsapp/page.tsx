@@ -724,6 +724,8 @@ export default function WhatsAppPage() {
                           🗑️ Apagar
                         </button>
                       )}
+                      {/* Quem enviou (09/12) — o backend só manda pro Diretor. */}
+                      {(msg as any).enviadoPor && <span className="mr-1 font-semibold">por {String((msg as any).enviadoPor).trim().split(" ")[0]} ·</span>}
                       {msg.editadaEm && <span className="mr-1">editada ·</span>}
                       {/* Dia + data + hora (Rodrigo 08/12: "enviou no sábado, coloca data e horário"). */}
                       {new Date(msg.createdAt)
