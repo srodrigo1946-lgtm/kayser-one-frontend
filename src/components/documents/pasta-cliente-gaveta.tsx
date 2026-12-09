@@ -65,7 +65,8 @@ export function PastaClienteGaveta({ leadId, onClose }: { leadId: string; onClos
     // Sem fundo escuro: a conversa fica livre pra arrastar a foto/PDF do cliente pra cá.
     <aside
         className="fixed top-0 right-0 z-50 w-full max-w-md h-full overflow-y-auto border-l p-4 flex flex-col shadow-2xl"
-        style={{ background: "var(--card)", borderColor: arrastando ? "#facc15" : "var(--border)" }}
+        // --card é translúcido: fundo sólido pra conversa não aparecer por trás.
+        style={{ background: "var(--background)", borderColor: arrastando ? "#facc15" : "var(--border)" }}
         onDragOver={(e) => {
           e.preventDefault();
           setArrastando(true);
