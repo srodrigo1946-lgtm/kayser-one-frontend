@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { FileText, Image as ImageIcon, Download, Loader2, Upload, X } from "lucide-react";
+import { FileText, Image as ImageIcon, Download, Loader2, Upload, X, Trash2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, getApiErrorMessage } from "@/lib/api";
+import { getStoredUser } from "@/lib/auth";
 import { usePastaCliente, abrirDocumento, TIPOS_DOC, equipeDoCliente } from "@/hooks/use-documentos";
 
 /**
@@ -30,6 +31,20 @@ export function PastaClienteGaveta({ leadId, onClose }: { leadId: string; onClos
       raiz.style.paddingRight = "";
     };
   }, []);
+
+  // Só o Diretor exclui (o backend também só deixa o Diretor).
+  const isDiretor = getStoredUser()?.role === "diretor";
+  const excluir = async (docId: string, tipo: string) => {
+    if (!window.confirm(`Excluir "${tipo}" da pasta? Não dá pra desfazer.`)) return;
+    try {
+      await api.delete(`/documents/file/${docId}`);
+      setMsg(`🗑️ ${tipo} excluído.`);
+      qc.invalidateQueries({ queryKey: ["doc-pasta", leadId] });
+      qc.invalidateQueries({ queryKey: ["doc-pastas"] });
+    } catch (err) {
+      setMsg(getApiErrorMessage(err, "Não consegui excluir."));
+    }
+  };
 
   // Foto/PDF arrastado da própria conversa (bolha do cliente) → pasta (08/12).
   const salvarDaConversa = async (messageId: string) => {
@@ -150,6 +165,11 @@ export function PastaClienteGaveta({ leadId, onClose }: { leadId: string; onClos
                 <button onClick={() => abrirDocumento(a.id)} aria-label={`Abrir ${a.filename}`} title="Abrir" style={fraco}>
                   <Download className="w-4 h-4" />
                 </button>
+                {isDiretor && (
+                  <button onClick={() => excluir(a.id, a.tipo)} aria-label={`Excluir ${a.tipo}`} title="Excluir" style={{ color: "#f87171" }}>
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
               </div>
             ))}
           </div>
