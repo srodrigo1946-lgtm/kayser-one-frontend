@@ -701,6 +701,29 @@ export default function WhatsAppPage() {
                           ✏️ Editar
                         </button>
                       )}
+                      {/* Diretor apaga (09/12): nossa → some também no WhatsApp do cliente; do cliente → só do K1. */}
+                      {isDiretor && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const aviso = msg.direction === "out"
+                              ? "Apagar esta mensagem PRA TODOS? Some também no WhatsApp do cliente. Não dá pra desfazer."
+                              : "Apagar esta mensagem do cliente? O WhatsApp não deixa apagar no celular dele — ela some só do K1. Não dá pra desfazer.";
+                            if (!window.confirm(aviso)) return;
+                            try {
+                              await api.post("/whatsapp/apagar-mensagem", { messageId: msg.id });
+                              await qc.invalidateQueries({ queryKey: ["conversations", selected.id, "messages"] });
+                              qc.invalidateQueries({ queryKey: ["conversations"] });
+                            } catch (e) {
+                              alert(getApiErrorMessage(e));
+                            }
+                          }}
+                          className="underline mr-2"
+                          title={msg.direction === "out" ? "Apagar pra todos (inclusive o cliente)" : "Apagar do K1"}
+                        >
+                          🗑️ Apagar
+                        </button>
+                      )}
                       {msg.editadaEm && <span className="mr-1">editada ·</span>}
                       {/* Dia + data + hora (Rodrigo 08/12: "enviou no sábado, coloca data e horário"). */}
                       {new Date(msg.createdAt)
