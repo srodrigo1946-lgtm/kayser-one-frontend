@@ -1,20 +1,26 @@
 "use client";
 
 import { useState } from "react";
-import { FileText, Loader2, Copy, Check } from "lucide-react";
+import { FileText, Loader2, Copy, Check, FolderOpen } from "lucide-react";
 import { useCreateDocRequest, useConversationDocs } from "@/hooks/use-documents";
+import { usePastaCliente } from "@/hooks/use-documentos";
+import { PastaClienteGaveta } from "./pasta-cliente-gaveta";
 
 export function DocRequestPanel({
   conversationId,
   clientName,
   clientPhone,
+  leadId,
 }: {
   conversationId: string;
   clientName: string;
   clientPhone?: string;
+  leadId?: string | null;
 }) {
   const create = useCreateDocRequest();
   const { data: reqs } = useConversationDocs(conversationId);
+  const { data: pasta } = usePastaCliente(leadId ?? null);
+  const [verPasta, setVerPasta] = useState(false);
   const [open, setOpen] = useState(false);
   const [link, setLink] = useState("");
   const [copied, setCopied] = useState(false);
@@ -28,6 +34,8 @@ export function DocRequestPanel({
     try {
       const res = await create.mutateAsync({
         conversationId,
+        // Link já nasce ligado ao cliente → cai na pasta certa da aba Documentos.
+        ...(leadId ? { leadId } : {}),
         clientName: nome.trim() || clientName || clientPhone || "",
         clientPhone,
         ...form,
@@ -53,6 +61,16 @@ export function DocRequestPanel({
         >
           <FileText size={13} /> Solicitar documentos
         </button>
+        {leadId && (
+          <button
+            onClick={() => setVerPasta(true)}
+            className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border"
+            style={{ borderColor: "#facc15", color: "#facc15" }}
+          >
+            <FolderOpen size={13} /> Pasta do cliente ({pasta?.arquivos.length ?? 0})
+          </button>
+        )}
+        {verPasta && leadId && <PastaClienteGaveta leadId={leadId} onClose={() => setVerPasta(false)} />}
         {(reqs ?? []).map((r) => (
           <span
             key={r.id}

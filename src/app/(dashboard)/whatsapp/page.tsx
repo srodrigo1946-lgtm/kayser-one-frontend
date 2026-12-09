@@ -593,6 +593,7 @@ export default function WhatsAppPage() {
               conversationId={selected.id}
               clientName={displayName(selected)}
               clientPhone={selected.remoteJid}
+              leadId={selected.leadId}
             />
 
             <div className="flex-1 overflow-y-auto p-3 md:p-4 space-y-3" style={{ background: "var(--background)" }}>
