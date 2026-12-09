@@ -32,6 +32,7 @@ import {
   Sparkles,
   PhoneCall,
   UsersRound,
+  FolderOpen,
 } from "lucide-react";
 import { BolsaoIcone } from "@/components/icons/bolsao-icone";
 import { Coruja } from "@/components/icons/coruja";
@@ -48,6 +49,7 @@ const navItems = [
   { href: "/leads", label: "Leads / CRM", icon: Users },
   { href: "/imoveis", label: "Imóveis", icon: Building },
   { href: "/pastas", label: "Subir Pasta", icon: FolderUp },
+  { href: "/documentos", label: "Documentos", icon: FolderOpen },
   { href: "/kanban", label: "Kanban", icon: Kanban },
   { href: "/whatsapp", label: "Conversas ao vivo", icon: MessageSquare },
   { href: "/fila-leads", label: "Fila de Leads", icon: Megaphone },
@@ -78,7 +80,7 @@ const navItems = [
 ];
 
 // Plano Corretor (1 usuário): só as telas do dia a dia, sem gestão de equipe.
-const SO_CORRETOR = new Set(["/dashboard", "/leads", "/imoveis", "/pastas", "/kanban", "/whatsapp", "/agenda", "/reunioes", "/ia", "/metas", "/relatorios", "/configuracoes"]);
+const SO_CORRETOR = new Set(["/dashboard", "/leads", "/imoveis", "/pastas", "/documentos", "/kanban", "/whatsapp", "/agenda", "/reunioes", "/ia", "/metas", "/relatorios", "/configuracoes"]);
 
 const roleLabels: Record<string, string> = {
   diretor: "Diretor",

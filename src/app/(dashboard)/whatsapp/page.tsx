@@ -113,6 +113,7 @@ import {
   useSetEtiquetas,
   type ConversationItem,
 } from "@/hooks/use-conversations";
+import { TIPOS_DOC } from "@/hooks/use-documentos";
 import { useUsers } from "@/hooks/use-users";
 import { useKanbanBoard } from "@/hooks/use-kanban";
 import { useProperties } from "@/hooks/use-properties";
@@ -640,6 +641,29 @@ export default function WhatsAppPage() {
                       <div className="mb-1">
                         <Midia msg={msg} />
                       </div>
+                    )}
+                    {/* Foto/PDF do cliente → pasta de documentos dele (aba Documentos, 08/12). */}
+                    {msg.hasMedia && msg.mediaType !== "audio" && selected?.leadId && (
+                      <select
+                        value=""
+                        onChange={async (e) => {
+                          const tipo = e.target.value;
+                          if (!tipo) return;
+                          try {
+                            await api.post(`/documents/da-mensagem/${msg.id}`, { tipo });
+                            alert("✅ Salvo na pasta de documentos do cliente (aba Documentos).");
+                          } catch (err) {
+                            alert(getApiErrorMessage(err, "Não consegui salvar nos documentos."));
+                          }
+                        }}
+                        className="mb-1 text-xs rounded-md px-1 py-0.5 bg-black/20 cursor-pointer"
+                        aria-label="Salvar nos documentos do cliente"
+                      >
+                        <option value="">📁 Salvar nos documentos…</option>
+                        {TIPOS_DOC.map((t) => (
+                          <option key={t.key} value={t.key}>{t.label}</option>
+                        ))}
+                      </select>
                     )}
                     {/* Mostra o texto quando não é mídia baixada, ou como legenda de imagem/vídeo. */}
                     {(!msg.hasMedia ||
