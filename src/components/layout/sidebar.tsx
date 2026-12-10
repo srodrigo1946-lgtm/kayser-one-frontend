@@ -33,6 +33,7 @@ import {
   PhoneCall,
   UsersRound,
   FolderOpen,
+  Mail,
 } from "lucide-react";
 import { BolsaoIcone } from "@/components/icons/bolsao-icone";
 import { Coruja } from "@/components/icons/coruja";
@@ -57,6 +58,7 @@ const navItems = [
   { href: "/bolsao", label: "Bolsão", icon: BolsaoIcone },
   { href: "/discador", label: "Discador", icon: PhoneCall },
   { href: "/tathy", label: "Tathy · Tráfego", icon: TathyFoto, diretorOnly: true },
+  { href: "/campanha", label: "Campanha e-mail", icon: Mail, diretorOnly: true },
   { href: "/custo-por-lead", label: "Custo por Lead", icon: Wallet, unlockKey: "custoLeadVisivel" },
   { href: "/equipe", label: "Minha equipe hoje", icon: UsersRound, roles: ["diretor", "superintendente", "gerente_geral", "gerente"] },
   { href: "/feedback", label: "1-on-1 / Feedback", icon: MessagesSquare, roles: ["diretor", "superintendente", "gerente_geral", "gerente"] },

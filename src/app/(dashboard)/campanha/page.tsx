@@ -1,0 +1,136 @@
+"use client";
+
+import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
+import { Loader2, Mail } from "lucide-react";
+import { api } from "@/lib/api";
+import { getStoredUser } from "@/lib/auth";
+
+type Painel = {
+  enviados: number;
+  faltam: number;
+  rodando: boolean;
+  inicio: string | null;
+  ultimo: string | null;
+  vieram: number;
+  descadastros: number;
+  etapas: { etapa: string; n: number }[];
+  leads: { id: string; nome: string; etapa: string; vieramEm: string; corretor: string | null; comIa: boolean }[];
+  resend: Record<string, number> | null;
+};
+
+const ETAPA: Record<string, string> = {
+  novo_lead: "Novo Lead",
+  primeiro_contato: "Primeiro Contato",
+  em_atendimento: "Em Atendimento",
+  agendamento: "Agendamento",
+  visita_realizada: "Visita Realizada",
+  documentacao: "Documentação",
+  subida_pasta: "Subida de Pasta",
+  aprovacao: "Aprovação",
+  venda_ganha: "Venda Ganha",
+  venda_perdida: "Venda Perdida",
+};
+const quando = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—";
+
+/** Painel da campanha de e-mail Barra Olímpica (10/12) — só o Diretor. */
+export default function CampanhaPage() {
+  const isDiretor = getStoredUser()?.role === "diretor";
+  const { data: p, isLoading } = useQuery({
+    queryKey: ["campanha-painel"],
+    queryFn: async () => (await api.get<Painel>("/campanha/barra-olimpica/painel")).data,
+    refetchInterval: 30_000,
+    enabled: isDiretor,
+  });
+  if (!isDiretor) return <p className="p-6">Só o Diretor vê esta tela.</p>;
+  if (isLoading || !p) return <Loader2 className="m-6 animate-spin" />;
+
+  const total = p.enviados + p.faltam;
+  const pct = total ? Math.round((p.enviados / total) * 100) : 0;
+  const r = p.resend;
+  const card = { background: "var(--card)", borderColor: "var(--border)" };
+  const Num = ({ v, label, cor }: { v: number | string; label: string; cor?: string }) => (
+    <div className="rounded-xl border p-4 text-center" style={card}>
+      <div className="text-2xl font-bold" style={{ color: cor ?? "var(--foreground)" }}>{v}</div>
+      <div className="text-xs" style={{ color: "var(--muted-foreground)" }}>{label}</div>
+    </div>
+  );
+
+  return (
+    <div className="p-4 md:p-6 space-y-5 max-w-5xl">
+      <div>
+        <h1 className="text-xl font-bold flex items-center gap-2" style={{ color: "var(--foreground)" }}>
+          <Mail className="w-5 h-5" style={{ color: "#facc15" }} /> Campanha e-mail · Barra Olímpica
+        </h1>
+        <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>Atualiza sozinho a cada 30 segundos.</p>
+      </div>
+
+      {/* O número que importa: quantos leads vieram do e-mail. */}
+      <div className="rounded-2xl border p-5 flex flex-wrap items-center gap-6" style={{ ...card, borderColor: "#facc15" }}>
+        <div>
+          <div className="text-5xl font-bold" style={{ color: "#facc15" }}>{p.vieram}</div>
+          <div className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>leads vieram do e-mail</div>
+          <div className="text-xs" style={{ color: "var(--muted-foreground)" }}>chamaram no WhatsApp pelo botão do e-mail</div>
+        </div>
+        <div className="text-sm" style={{ color: "var(--muted-foreground)" }}>
+          Taxa de resposta: <b style={{ color: "var(--foreground)" }}>{p.enviados ? ((p.vieram / p.enviados) * 100).toFixed(1) : "0"}%</b> dos e-mails enviados
+        </div>
+      </div>
+
+      <div className="rounded-2xl border p-4" style={card}>
+        <div className="flex justify-between text-sm mb-2" style={{ color: "var(--foreground)" }}>
+          <span>Envio {p.rodando ? "em andamento…" : p.faltam ? "parado" : "concluído ✅"}</span>
+          <span>{p.enviados.toLocaleString("pt-BR")} de {total.toLocaleString("pt-BR")} ({pct}%)</span>
+        </div>
+        <div className="h-3 rounded-full overflow-hidden" style={{ background: "var(--secondary)" }}>
+          <div className="h-full" style={{ width: `${pct}%`, background: "#facc15" }} />
+        </div>
+        <div className="text-xs mt-2" style={{ color: "var(--muted-foreground)" }}>
+          Início {quando(p.inicio)} · último lote {quando(p.ultimo)}{p.faltam && !p.rodando ? ` · faltam ${p.faltam} (peça pra retomar)` : ""}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <Num v={p.enviados.toLocaleString("pt-BR")} label="E-mails enviados" />
+        <Num v={r ? (r.delivered ?? 0).toLocaleString("pt-BR") : "—"} label="Entregues" cor="#22c55e" />
+        <Num v={r ? ((r.bounced ?? 0) + (r.complained ?? 0)).toLocaleString("pt-BR") : "—"} label="Devolvidos / spam" cor="#f87171" />
+        <Num v={p.descadastros} label="Pediram pra sair" cor="#f59e0b" />
+      </div>
+      {!r && <p className="text-xs" style={{ color: "var(--muted-foreground)" }}>Entregas: o Resend não respondeu agora — tenta de novo em 10 min.</p>}
+
+      <div className="rounded-2xl border p-4" style={card}>
+        <div className="font-medium mb-3" style={{ color: "var(--foreground)" }}>Onde estão os leads que vieram</div>
+        {p.etapas.length === 0 ? (
+          <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>Ninguém chamou ainda.</p>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            {p.etapas.map((e) => (
+              <span key={e.etapa} className="text-sm px-3 py-1 rounded-full border" style={{ borderColor: "var(--border)", color: "var(--foreground)" }}>
+                {ETAPA[e.etapa] ?? e.etapa}: <b>{e.n}</b>
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="rounded-2xl border p-4" style={card}>
+        <div className="font-medium mb-3" style={{ color: "var(--foreground)" }}>Leads que vieram do e-mail ({p.leads.length})</div>
+        {p.leads.length === 0 ? (
+          <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>Quando alguém chamar pelo botão do e-mail, aparece aqui.</p>
+        ) : (
+          <div className="divide-y" style={{ borderColor: "var(--border)" }}>
+            {p.leads.map((l) => (
+              <div key={l.id} className="py-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                <Link href={`/whatsapp?lead=${l.id}`} className="font-semibold hover:underline" style={{ color: "var(--foreground)" }}>{l.nome}</Link>
+                <span style={{ color: "var(--muted-foreground)" }}>{quando(l.vieramEm)}</span>
+                <span style={{ color: "var(--muted-foreground)" }}>{ETAPA[l.etapa] ?? l.etapa}</span>
+                <span style={{ color: l.comIa ? "#38bdf8" : "#facc15" }}>{l.comIa ? "🤖 com a IA" : l.corretor ?? "sem corretor"}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
