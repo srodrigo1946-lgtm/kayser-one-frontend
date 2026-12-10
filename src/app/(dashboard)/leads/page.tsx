@@ -482,6 +482,11 @@ export default function LeadsPage() {
                         const fila = !isDiretor ? null : (lead as any).bolsao ? { t: "📥 Bolsão", c: "#f59e0b" } : (lead as any).swat ? { t: "🛡️ SWAT", c: "#ef4444" } : (lead as any).sdr ? { t: "🎧 SDR", c: "#38bdf8" } : null;
                         return (
                           <div className="flex flex-col items-start gap-1">
+                            {(lead as any).remarketingEm && (
+                              <span className="text-xs px-2 py-1 rounded-full font-bold whitespace-nowrap" style={{ background: "#f472b622", color: "#f472b6" }} title="Veio pelo e-mail de remarketing">
+                                📧 Remarketing e-mail
+                              </span>
+                            )}
                             {fila && (
                               <span className="text-xs px-2 py-1 rounded-full font-bold whitespace-nowrap" style={{ background: `${fila.c}22`, color: fila.c }}>
                                 {fila.t}

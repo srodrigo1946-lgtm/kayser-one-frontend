@@ -150,6 +150,7 @@ function SelosLead({ conv }: { conv: any }) {
   if (lead?.swat) selos.push({ t: "🛡️ SWAT", c: "#ef4444", title: "Fila do lead" });
   // Selo SDR só pro Diretor (Rodrigo 30/11).
   if (lead?.sdr && getStoredUser()?.role === "diretor") selos.push({ t: "🎧 SDR", c: "#38bdf8", title: "Fila do lead" });
+  if (lead?.remarketingEm) selos.push({ t: "📧 Remarketing e-mail", c: "#f472b6", title: "Veio pelo botão de WhatsApp do e-mail de remarketing" });
   if (conv.fromAd || src === "anuncio" || o === "anuncio" || o.includes("google")) selos.push({ t: "🎯 Anúncio", c: "#8b5cf6", title: "Lead de anúncio" });
   if (p) selos.push({ t: `${p.emoji} ${p.label}`, c: p.fg, title: `Origem: ${p.label}` });
   else if (src === "formulario_meta" || o.includes("formul")) selos.push({ t: "📝 Formulário Meta", c: "#0ea5e9", title: "Origem" });
