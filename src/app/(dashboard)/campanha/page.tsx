@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
-import { Loader2, Mail } from "lucide-react";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Loader2, Mail, RefreshCw } from "lucide-react";
 import { api } from "@/lib/api";
 import { getStoredUser } from "@/lib/auth";
 
@@ -15,6 +16,7 @@ type Painel = {
   inicio: string | null;
   ultimo: string | null;
   vieram: number;
+  responderam?: number;
   descadastros: number;
   etapas: { etapa: string; n: number }[];
   leads: { id: string; nome: string; etapa: string; vieramEm: string; corretor: string | null; comIa: boolean }[];
@@ -45,6 +47,25 @@ export default function CampanhaPage() {
     refetchInterval: 30_000,
     enabled: isDiretor,
   });
+  const qc = useQueryClient();
+  const [puxando, setPuxando] = useState(false);
+  const [aviso, setAviso] = useState("");
+  const atualizar = async () => {
+    setPuxando(true);
+    setAviso("");
+    try {
+      const { data } = await api.post<Painel & { marcados: number }>("/campanha/barra-olimpica/atualizar");
+      qc.setQueryData(["campanha-painel"], data);
+      setAviso(
+        `Atualizado às ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` +
+          (data.marcados ? ` · ${data.marcados} lead(s) novo(s) achado(s) nas conversas` : " · nada novo nas conversas")
+      );
+    } catch {
+      setAviso("Não consegui atualizar agora. Tente de novo.");
+    } finally {
+      setPuxando(false);
+    }
+  };
   if (!isDiretor) return <p className="p-6">Só o Diretor vê esta tela.</p>;
   if (isLoading || !p) return <Loader2 className="m-6 animate-spin" />;
 
@@ -62,11 +83,23 @@ export default function CampanhaPage() {
 
   return (
     <div className="p-4 md:p-6 space-y-5 max-w-5xl">
-      <div>
-        <h1 className="text-xl font-bold flex items-center gap-2" style={{ color: "var(--foreground)" }}>
-          <Mail className="w-5 h-5" style={{ color: "#facc15" }} /> Campanha e-mail · Barra Olímpica
-        </h1>
-        <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>Atualiza sozinho a cada 30 segundos.</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold flex items-center gap-2" style={{ color: "var(--foreground)" }}>
+            <Mail className="w-5 h-5" style={{ color: "#facc15" }} /> Campanha e-mail · Barra Olímpica
+          </h1>
+          <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>
+            Atualiza sozinho a cada 30 segundos.{aviso ? ` ${aviso}` : ""}
+          </p>
+        </div>
+        <button
+          onClick={atualizar}
+          disabled={puxando}
+          className="flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-60"
+          style={{ background: "#facc15", color: "#0a0a0a" }}
+        >
+          <RefreshCw className={`w-4 h-4 ${puxando ? "animate-spin" : ""}`} /> {puxando ? "Puxando…" : "Atualizar"}
+        </button>
       </div>
 
       {/* O número que importa: quantos leads vieram do e-mail. */}
@@ -78,6 +111,9 @@ export default function CampanhaPage() {
         </div>
         <div className="text-sm" style={{ color: "var(--muted-foreground)" }}>
           Taxa de resposta: <b style={{ color: "var(--foreground)" }}>{p.enviados ? ((p.vieram / p.enviados) * 100).toFixed(1) : "0"}%</b> dos e-mails enviados
+          <br />
+          Mandaram qualquer mensagem no WhatsApp depois do e-mail: <b style={{ color: "var(--foreground)" }}>{p.responderam ?? 0}</b>
+          <span className="text-xs"> (conta só os {Math.max(p.enviados - 200, 0)} com registro de envio)</span>
         </div>
       </div>
 
@@ -111,7 +147,7 @@ export default function CampanhaPage() {
         <Num v={ev.whats} label="Clicaram no WhatsApp" />
       </div>
       <p className="text-xs" style={{ color: "var(--muted-foreground)" }}>
-        Aberturas e cliques contam a partir de 11/12 (os 250 primeiros e-mails saíram sem contador). Abertura é aproximada: quem bloqueia imagens no e-mail não é contado.
+        Aberturas e cliques ficam em 0 até o envio retomar: os 250 já enviados saíram antes do contador existir, então só os próximos e-mails são contados. Abertura é aproximada: quem bloqueia imagens no e-mail não é contado.
         {r ? ` Resend: ${r.delivered ?? 0} entregues, ${(r.bounced ?? 0) + (r.complained ?? 0)} devolvidos/spam.` : ""}
       </p>
 
