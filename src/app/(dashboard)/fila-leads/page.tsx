@@ -304,7 +304,13 @@ export default function FilaLeadsPage() {
       {/* Painel do dia — só Diretor */}
       {isDiretor && (
         <div className="rounded-2xl border p-4" style={card}>
-          <div className="font-medium mb-3" style={{ color: "var(--foreground)" }}>Hoje</div>
+          <div className="flex items-baseline justify-between mb-3">
+            <span className="font-medium" style={{ color: "var(--foreground)" }}>Hoje</span>
+            {/* Leads reais (cada cliente 1x) — compara com "Leads Hoje" do Painel. */}
+            <span className="text-sm" style={{ color: "var(--muted-foreground)" }}>
+              Total de leads: <b style={{ color: "#facc15" }}>{(board as any)?.leadsReais ?? 0}</b>
+            </span>
+          </div>
           {[
             { titulo: "📥 Fila normal", m: board },
             { titulo: "🛡️ Fila SWAT", m: (board as any)?.swat },
@@ -324,7 +330,7 @@ export default function FilaLeadsPage() {
                   .map(([id, n]) => (
                     <div key={id} className="flex justify-between text-sm">
                       <span style={{ color: "var(--muted-foreground)" }}>
-                        {(byId.get(id) as any)?.name ?? "Usuário removido"}
+                        {id === "ia" ? "🤖 IA Kayser" : (byId.get(id) as any)?.name ?? "Usuário removido"}
                       </span>
                       <span style={{ color: "var(--foreground)" }}>{n as number}</span>
                     </div>
