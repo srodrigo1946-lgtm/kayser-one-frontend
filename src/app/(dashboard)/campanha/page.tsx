@@ -10,6 +10,7 @@ type Painel = {
   enviados: number;
   faltam: number;
   rodando: boolean;
+  motivoParada: string | null;
   inicio: string | null;
   ultimo: string | null;
   vieram: number;
@@ -87,8 +88,13 @@ export default function CampanhaPage() {
           <div className="h-full" style={{ width: `${pct}%`, background: "#facc15" }} />
         </div>
         <div className="text-xs mt-2" style={{ color: "var(--muted-foreground)" }}>
-          Início {quando(p.inicio)} · último lote {quando(p.ultimo)}{p.faltam && !p.rodando ? ` · faltam ${p.faltam} (peça pra retomar)` : ""}
+          Início {quando(p.inicio)} · último lote {quando(p.ultimo)}{p.faltam && !p.rodando ? ` · faltam ${p.faltam.toLocaleString("pt-BR")}` : ""}
         </div>
+        {p.faltam > 0 && !p.rodando && (
+          <div className="text-sm mt-2" style={{ color: "#f59e0b" }}>
+            ⏸ Parado{p.motivoParada ? `: ${p.motivoParada}` : ""} Quem já recebeu não recebe de novo — ao retomar, continua dos que faltam.
+          </div>
+        )}
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
