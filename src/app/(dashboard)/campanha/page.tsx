@@ -11,6 +11,7 @@ type Painel = {
   faltam: number;
   rodando: boolean;
   motivoParada: string | null;
+  eventos?: { abriu: number; video: number; vitrine: number; whats: number; clicaram: number };
   inicio: string | null;
   ultimo: string | null;
   vieram: number;
@@ -50,6 +51,7 @@ export default function CampanhaPage() {
   const total = p.enviados + p.faltam;
   const pct = total ? Math.round((p.enviados / total) * 100) : 0;
   const r = p.resend;
+  const ev = p.eventos ?? { abriu: 0, video: 0, vitrine: 0, whats: 0, clicaram: 0 };
   const card = { background: "var(--card)", borderColor: "var(--border)" };
   const Num = ({ v, label, cor }: { v: number | string; label: string; cor?: string }) => (
     <div className="rounded-xl border p-4 text-center" style={card}>
@@ -99,11 +101,19 @@ export default function CampanhaPage() {
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <Num v={p.enviados.toLocaleString("pt-BR")} label="E-mails enviados" />
-        <Num v={r ? (r.delivered ?? 0).toLocaleString("pt-BR") : "—"} label="Entregues" cor="#22c55e" />
-        <Num v={r ? ((r.bounced ?? 0) + (r.complained ?? 0)).toLocaleString("pt-BR") : "—"} label="Devolvidos / spam" cor="#f87171" />
+        <Num v={ev.abriu} label="Abriram o e-mail" cor="#22c55e" />
+        <Num v={ev.clicaram} label="Clicaram em algo" cor="#38bdf8" />
         <Num v={p.descadastros} label="Pediram pra sair" cor="#f59e0b" />
       </div>
-      {!r && <p className="text-xs" style={{ color: "var(--muted-foreground)" }}>Entregas: o Resend não respondeu agora — tenta de novo em 10 min.</p>}
+      <div className="grid grid-cols-3 gap-3">
+        <Num v={ev.video} label="▶ Assistiram ao vídeo" />
+        <Num v={ev.vitrine} label="Abriram a vitrine" />
+        <Num v={ev.whats} label="Clicaram no WhatsApp" />
+      </div>
+      <p className="text-xs" style={{ color: "var(--muted-foreground)" }}>
+        Aberturas e cliques contam a partir de 11/12 (os 250 primeiros e-mails saíram sem contador). Abertura é aproximada: quem bloqueia imagens no e-mail não é contado.
+        {r ? ` Resend: ${r.delivered ?? 0} entregues, ${(r.bounced ?? 0) + (r.complained ?? 0)} devolvidos/spam.` : ""}
+      </p>
 
       <div className="rounded-2xl border p-4" style={card}>
         <div className="font-medium mb-3" style={{ color: "var(--foreground)" }}>Onde estão os leads que vieram</div>
