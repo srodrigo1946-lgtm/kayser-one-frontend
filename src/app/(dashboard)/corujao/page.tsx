@@ -7,6 +7,7 @@ import { RankingBadge } from "@/components/leads/ranking-badge";
 import { getStoredUser } from "@/lib/auth";
 import { api, getApiErrorMessage } from "@/lib/api";
 import { useQueryClient } from "@tanstack/react-query";
+import { Header } from "@/components/layout/header";
 import {
   useCorujaoPool,
   useAceitarCorujao,
@@ -60,202 +61,204 @@ export default function CorujaoPage() {
   const qtdFoguetes = podePegar ? Math.min(visiveis.length, 6) : 0;
 
   return (
-    <div className="p-4 lg:p-6 max-w-5xl mx-auto">
-      <div className="flex items-center gap-3 mb-1">
-        <Coruja size={52} />
-        <h1 className="text-xl font-bold" style={{ color: "var(--foreground)" }}>Corujão — repique de leads</h1>
-      </div>
-      <p className="text-sm mb-5" style={{ color: "var(--muted-foreground)" }}>
-        Leads sem interesse (e os que estão com o Diretor) voltam pra cá. Clique em <b>Aceitar</b> pra assumir — o lead vira seu e entra em “Primeiro Contato”.
-      </p>
-
-      {/* Céu de foguetes: quanto mais lead disponível, mais foguete voando. */}
-      {Array.from({ length: qtdFoguetes }, (_, i) => (
-        <div
-          key={`fg-${i}`}
-          aria-hidden
-          className="corujao-rocket"
-          style={{ bottom: `${8 + ((i * 13) % 50)}%`, animationDelay: `${i * 0.9}s`, animationDuration: `${4.5 + (i % 3)}s`, fontSize: `${30 + (i % 3) * 8}px` }}
-        >
-          🚀
+    <div>
+      <Header title="Corujão" subtitle="Repique de leads" />
+      <div className="p-4 lg:p-6 max-w-5xl mx-auto">
+        <div className="flex items-center gap-3 mb-5">
+          <Coruja size={52} />
+          <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>
+            Leads sem interesse (e os que estão com o Diretor) voltam pra cá. Clique em <b>Aceitar</b> pra assumir — o lead vira seu e entra em “Primeiro Contato”.
+          </p>
         </div>
-      ))}
-      {/* Foguete que decola do card aceito + estrelas. */}
-      {lancamentos.map((l) => (
-        <div key={l.id} aria-hidden className="corujao-launch" style={{ left: l.x, top: l.y }}>
-          <span className="corujao-launch-rocket">🚀</span>
-          {["✨", "⭐", "🌟", "✨", "⭐", "💫"].map((e, i) => (
-            <span key={i} className="corujao-star" style={{ ["--a" as any]: `${i * 60}deg` }}>{e}</span>
-          ))}
-        </div>
-      ))}
-      <style>{`
-        .corujao-rocket{position:fixed;left:-60px;z-index:40;pointer-events:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.3));animation:corujaoFly 5s linear infinite;opacity:0;}
-        @keyframes corujaoFly{
-          0%{transform:translate(0,0) rotate(-28deg);opacity:0;}
-          8%{opacity:1;} 88%{opacity:1;}
-          100%{transform:translate(108vw,-70vh) rotate(-28deg);opacity:0;}
-        }
-        .corujao-launch{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-50%);}
-        .corujao-launch-rocket{display:block;font-size:46px;animation:corujaoDecola 1.6s cubic-bezier(.3,.0,.7,1) forwards;filter:drop-shadow(0 0 12px rgba(250,204,21,.8));}
-        @keyframes corujaoDecola{
-          0%{transform:translateY(0) scale(.6) rotate(-45deg);opacity:0;}
-          12%{transform:translateY(-10px) scale(1.1) rotate(-45deg);opacity:1;}
-          100%{transform:translateY(-110vh) scale(1.3) rotate(-45deg);opacity:0;}
-        }
-        .corujao-star{position:absolute;left:0;top:0;font-size:20px;animation:corujaoEstrela 1s ease-out forwards;}
-        @keyframes corujaoEstrela{
-          0%{transform:rotate(var(--a)) translateX(0) scale(.4);opacity:1;}
-          100%{transform:rotate(var(--a)) translateX(90px) scale(1.2);opacity:0;}
-        }
-        .corujao-bar-voo{position:absolute;top:0;left:0;animation:corujaoVoo 2.6s ease-in-out infinite;}
-        @keyframes corujaoVoo{
-          0%{left:0;opacity:0;}
-          10%{opacity:1;}
-          85%{opacity:1;}
-          100%{left:calc(100% - 24px);opacity:0;}
-        }
-        .corujao-bar-rocket{display:inline-block;font-size:20px;animation:corujaoBalanca 1.1s ease-in-out infinite;filter:drop-shadow(0 0 6px rgba(250,204,21,.7));}
-        @keyframes corujaoBalanca{
-          0%,100%{transform:rotate(45deg) translate(0,0);}
-          50%{transform:rotate(45deg) translate(3px,-3px);}
-        }
-        .corujao-bar-fumaca{position:absolute;left:-16px;top:6px;font-size:13px;animation:corujaoFumaca 1.1s ease-out infinite;}
-        @keyframes corujaoFumaca{
-          0%{transform:translateX(0) scale(.6);opacity:.9;}
-          100%{transform:translateX(-14px) scale(1.2);opacity:0;}
-        }
-        .corujao-card{transition:transform .2s ease, box-shadow .2s ease;}
-        .corujao-card:hover{transform:translateY(-3px);}
-        .corujao-btn{background:linear-gradient(90deg,var(--primary),#f59e0b);transition:transform .15s ease, filter .15s ease;}
-        .corujao-btn:hover:not(:disabled){transform:scale(1.02);filter:brightness(1.08);}
-        @media (prefers-reduced-motion: reduce){ .corujao-rocket,.corujao-launch{display:none;} .corujao-bar-rocket,.corujao-bar-fumaca,.corujao-bar-voo{animation:none;opacity:1;} }
-      `}</style>
 
-      {isDiretor && <ConfigPanel />}
-
-      {isDiretor && pool?.pegosHoje && (
-        <div className="mb-4 p-3 rounded-xl border" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
-          <div className="text-sm font-semibold mb-2" style={{ color: "var(--foreground)" }}>
-            🦉 Quem pegou hoje ({pool.pegosHoje.reduce((a, p) => a + p.qtd, 0)} lead(s))
+        {/* Céu de foguetes: quanto mais lead disponível, mais foguete voando. */}
+        {Array.from({ length: qtdFoguetes }, (_, i) => (
+          <div
+            key={`fg-${i}`}
+            aria-hidden
+            className="corujao-rocket"
+            style={{ bottom: `${8 + ((i * 13) % 50)}%`, animationDelay: `${i * 0.9}s`, animationDuration: `${4.5 + (i % 3)}s`, fontSize: `${30 + (i % 3) * 8}px` }}
+          >
+            🚀
           </div>
-          {pool.pegosHoje.length === 0 ? (
-            <div className="text-xs" style={{ color: "var(--muted-foreground)" }}>Ninguém pegou lead do Corujão hoje ainda.</div>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              {pool.pegosHoje.map((p) => (
-                <span key={p.nome} className="text-xs px-2.5 py-1 rounded-lg border" style={{ background: `${corDoEmpreendimento(p.nome)}22`, borderColor: `${corDoEmpreendimento(p.nome)}66`, color: "var(--foreground)" }}>
-                  {p.nome}: <b style={{ color: corDoEmpreendimento(p.nome) }}>{p.qtd}</b>
-                </span>
-              ))}
+        ))}
+        {/* Foguete que decola do card aceito + estrelas. */}
+        {lancamentos.map((l) => (
+          <div key={l.id} aria-hidden className="corujao-launch" style={{ left: l.x, top: l.y }}>
+            <span className="corujao-launch-rocket">🚀</span>
+            {["✨", "⭐", "🌟", "✨", "⭐", "💫"].map((e, i) => (
+              <span key={i} className="corujao-star" style={{ ["--a" as any]: `${i * 60}deg` }}>{e}</span>
+            ))}
+          </div>
+        ))}
+        <style>{`
+          .corujao-rocket{position:fixed;left:-60px;z-index:40;pointer-events:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.3));animation:corujaoFly 5s linear infinite;opacity:0;}
+          @keyframes corujaoFly{
+            0%{transform:translate(0,0) rotate(-28deg);opacity:0;}
+            8%{opacity:1;} 88%{opacity:1;}
+            100%{transform:translate(108vw,-70vh) rotate(-28deg);opacity:0;}
+          }
+          .corujao-launch{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-50%);}
+          .corujao-launch-rocket{display:block;font-size:46px;animation:corujaoDecola 1.6s cubic-bezier(.3,.0,.7,1) forwards;filter:drop-shadow(0 0 12px rgba(250,204,21,.8));}
+          @keyframes corujaoDecola{
+            0%{transform:translateY(0) scale(.6) rotate(-45deg);opacity:0;}
+            12%{transform:translateY(-10px) scale(1.1) rotate(-45deg);opacity:1;}
+            100%{transform:translateY(-110vh) scale(1.3) rotate(-45deg);opacity:0;}
+          }
+          .corujao-star{position:absolute;left:0;top:0;font-size:20px;animation:corujaoEstrela 1s ease-out forwards;}
+          @keyframes corujaoEstrela{
+            0%{transform:rotate(var(--a)) translateX(0) scale(.4);opacity:1;}
+            100%{transform:rotate(var(--a)) translateX(90px) scale(1.2);opacity:0;}
+          }
+          .corujao-bar-voo{position:absolute;top:0;left:0;animation:corujaoVoo 2.6s ease-in-out infinite;}
+          @keyframes corujaoVoo{
+            0%{left:0;opacity:0;}
+            10%{opacity:1;}
+            85%{opacity:1;}
+            100%{left:calc(100% - 24px);opacity:0;}
+          }
+          .corujao-bar-rocket{display:inline-block;font-size:20px;animation:corujaoBalanca 1.1s ease-in-out infinite;filter:drop-shadow(0 0 6px rgba(250,204,21,.7));}
+          @keyframes corujaoBalanca{
+            0%,100%{transform:rotate(45deg) translate(0,0);}
+            50%{transform:rotate(45deg) translate(3px,-3px);}
+          }
+          .corujao-bar-fumaca{position:absolute;left:-16px;top:6px;font-size:13px;animation:corujaoFumaca 1.1s ease-out infinite;}
+          @keyframes corujaoFumaca{
+            0%{transform:translateX(0) scale(.6);opacity:.9;}
+            100%{transform:translateX(-14px) scale(1.2);opacity:0;}
+          }
+          .corujao-card{transition:transform .2s ease, box-shadow .2s ease;}
+          .corujao-card:hover{transform:translateY(-3px);}
+          .corujao-btn{background:linear-gradient(90deg,var(--primary),#f59e0b);transition:transform .15s ease, filter .15s ease;}
+          .corujao-btn:hover:not(:disabled){transform:scale(1.02);filter:brightness(1.08);}
+          @media (prefers-reduced-motion: reduce){ .corujao-rocket,.corujao-launch{display:none;} .corujao-bar-rocket,.corujao-bar-fumaca,.corujao-bar-voo{animation:none;opacity:1;} }
+        `}</style>
+
+        {isDiretor && <ConfigPanel />}
+
+        {isDiretor && pool?.pegosHoje && (
+          <div className="mb-4 p-3 rounded-xl border" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+            <div className="text-sm font-semibold mb-2" style={{ color: "var(--foreground)" }}>
+              🦉 Quem pegou hoje ({pool.pegosHoje.reduce((a, p) => a + p.qtd, 0)} lead(s))
             </div>
-          )}
-        </div>
-      )}
-
-      {msg && (
-        <div className="text-sm mb-4 px-3 py-2 rounded-lg" style={{ background: "var(--secondary)", color: "var(--foreground)" }}>{msg}</div>
-      )}
-
-      <h2 className="font-semibold mb-2 flex items-center gap-2" style={{ color: "var(--foreground)" }}>
-        Leads para pegar {pool ? <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: "var(--primary)", color: "white" }}>{visiveis.length}</span> : ""}
-      </h2>
-
-      {/* Barra do dia: o foguete anda conforme o corretor pega leads. */}
-      {podePegar && !!limite && (
-        <div className="mb-4 p-3 rounded-xl border" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
-          <div className="flex items-center justify-between text-xs mb-2" style={{ color: meus >= limite ? "#ef4444" : "var(--muted-foreground)" }}>
-            <span>Você pegou <b style={{ color: "var(--foreground)" }}>{meus}</b> de <b style={{ color: "var(--foreground)" }}>{limite}</b> hoje</span>
-            <span>{meus >= limite ? "Chegou no limite — amanhã tem mais! 🦉" : `Faltam ${limite - meus} 🚀`}</span>
-          </div>
-          <div className="relative h-3 rounded-full" style={{ background: "var(--secondary)" }}>
-            <div className="h-3 rounded-full" style={{ width: `${pct}%`, background: "linear-gradient(90deg,var(--primary),#f59e0b)", transition: "width .6s ease" }} />
-            {/* Foguete voa sem parar: de onde o corretor está até o fim da barra. */}
-            <span className="absolute -top-3 bottom-0" style={{ left: `calc(${pct}% - 12px)`, right: 0, transition: "left .6s ease" }}>
-              <span className="corujao-bar-voo">
-                <span className="corujao-bar-fumaca">💨</span>
-                <span className="corujao-bar-rocket">🚀</span>
-              </span>
-            </span>
-          </div>
-        </div>
-      )}
-      {isDiretor && !!limite && (
-        <p className="text-xs mb-2" style={{ color: "var(--muted-foreground)" }}>
-          Limite: cada corretor pega no máximo <b>{limite}</b> leads do Corujão por dia.
-        </p>
-      )}
-      {!podePegar && !isDiretor && (
-        <p className="text-xs mb-2" style={{ color: "var(--muted-foreground)" }}>
-          Só corretores ativados no Corujão pegam os leads. Você está vendo em modo consulta.
-        </p>
-      )}
-
-      {isLoading ? (
-        <div className="flex items-center gap-2 text-sm" style={{ color: "var(--muted-foreground)" }}>
-          <Loader2 size={16} className="animate-spin" /> Carregando…
-        </div>
-      ) : visiveis.length === 0 ? (
-        <div className="p-6 rounded-2xl border text-center" style={{ borderColor: "var(--border)", background: "var(--card)", color: "var(--muted-foreground)" }}>
-          <div className="text-3xl mb-1">🦉</div>
-          Nenhum lead no repique agora. 🎉
-        </div>
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {visiveis.map((l) => {
-            // Sem empreendimento, a cor vem do nome (antes ficava tudo cinza).
-            const cor = corDoEmpreendimento(l.empreendimento || l.name || l.id);
-            const og = origemInfo(l.origem);
-            const dias = (l as any).desde ? Math.max(0, Math.floor((Date.now() - new Date((l as any).desde).getTime()) / 86400000)) : null;
-            return (
-              <div
-                key={l.id}
-                className="corujao-card rounded-2xl border overflow-hidden"
-                style={{ borderColor: `${cor}55`, background: `linear-gradient(135deg, ${cor}1f, var(--card) 55%)` }}
-              >
-                <div style={{ height: 4, background: cor }} />
-                <div className="p-3.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="font-semibold" style={{ color: "var(--foreground)" }}>{l.name || "🔒 Lead disponível"}</div>
-                    {dias !== null && (
-                      <span className="text-[11px] px-2 py-0.5 rounded-full flex-shrink-0" style={{ background: "var(--secondary)", color: "var(--muted-foreground)" }}>
-                        ⏳ {dias === 0 ? "hoje" : `${dias}d parado`}
-                      </span>
-                    )}
-                  </div>
-                  {l.phone && (
-                    <div className="text-xs flex items-center gap-1 mt-1" style={{ color: "var(--muted-foreground)" }}>
-                      <Phone size={12} /> {l.phone}
-                    </div>
-                  )}
-                  <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                    <RankingBadge ranking={(l as any).ranking} />
-                    {l.empreendimento && (
-                      <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ background: `${cor}26`, color: cor }}>🏢 {l.empreendimento}</span>
-                    )}
-                    {og && (
-                      <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: "var(--secondary)", color: "var(--muted-foreground)" }}>{og}</span>
-                    )}
-                    {l.responsavel && (
-                      <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>· atual: {l.responsavel}</span>
-                    )}
-                  </div>
-                  {podePegar && (
-                    <button
-                      onClick={(e) => handleAceitar(l.id, e.currentTarget)}
-                      disabled={aceitar.isPending || (!!limite && meus >= limite)}
-                      className="corujao-btn mt-3 w-full flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-sm font-semibold disabled:opacity-50"
-                      style={{ color: "white" }}
-                    >
-                      🚀 Aceitar
-                    </button>
-                  )}
-                </div>
+            {pool.pegosHoje.length === 0 ? (
+              <div className="text-xs" style={{ color: "var(--muted-foreground)" }}>Ninguém pegou lead do Corujão hoje ainda.</div>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {pool.pegosHoje.map((p) => (
+                  <span key={p.nome} className="text-xs px-2.5 py-1 rounded-lg border" style={{ background: `${corDoEmpreendimento(p.nome)}22`, borderColor: `${corDoEmpreendimento(p.nome)}66`, color: "var(--foreground)" }}>
+                    {p.nome}: <b style={{ color: corDoEmpreendimento(p.nome) }}>{p.qtd}</b>
+                  </span>
+                ))}
               </div>
-            );
-          })}
-        </div>
-      )}
+            )}
+          </div>
+        )}
+
+        {msg && (
+          <div className="text-sm mb-4 px-3 py-2 rounded-lg" style={{ background: "var(--secondary)", color: "var(--foreground)" }}>{msg}</div>
+        )}
+
+        <h2 className="font-semibold mb-2 flex items-center gap-2" style={{ color: "var(--foreground)" }}>
+          Leads para pegar {pool ? <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: "var(--primary)", color: "white" }}>{visiveis.length}</span> : ""}
+        </h2>
+
+        {/* Barra do dia: o foguete anda conforme o corretor pega leads. */}
+        {podePegar && !!limite && (
+          <div className="mb-4 p-3 rounded-xl border" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+            <div className="flex items-center justify-between text-xs mb-2" style={{ color: meus >= limite ? "#ef4444" : "var(--muted-foreground)" }}>
+              <span>Você pegou <b style={{ color: "var(--foreground)" }}>{meus}</b> de <b style={{ color: "var(--foreground)" }}>{limite}</b> hoje</span>
+              <span>{meus >= limite ? "Chegou no limite — amanhã tem mais! 🦉" : `Faltam ${limite - meus} 🚀`}</span>
+            </div>
+            <div className="relative h-3 rounded-full" style={{ background: "var(--secondary)" }}>
+              <div className="h-3 rounded-full" style={{ width: `${pct}%`, background: "linear-gradient(90deg,var(--primary),#f59e0b)", transition: "width .6s ease" }} />
+              {/* Foguete voa sem parar: de onde o corretor está até o fim da barra. */}
+              <span className="absolute -top-3 bottom-0" style={{ left: `calc(${pct}% - 12px)`, right: 0, transition: "left .6s ease" }}>
+                <span className="corujao-bar-voo">
+                  <span className="corujao-bar-fumaca">💨</span>
+                  <span className="corujao-bar-rocket">🚀</span>
+                </span>
+              </span>
+            </div>
+          </div>
+        )}
+        {isDiretor && !!limite && (
+          <p className="text-xs mb-2" style={{ color: "var(--muted-foreground)" }}>
+            Limite: cada corretor pega no máximo <b>{limite}</b> leads do Corujão por dia.
+          </p>
+        )}
+        {!podePegar && !isDiretor && (
+          <p className="text-xs mb-2" style={{ color: "var(--muted-foreground)" }}>
+            Só corretores ativados no Corujão pegam os leads. Você está vendo em modo consulta.
+          </p>
+        )}
+
+        {isLoading ? (
+          <div className="flex items-center gap-2 text-sm" style={{ color: "var(--muted-foreground)" }}>
+            <Loader2 size={16} className="animate-spin" /> Carregando…
+          </div>
+        ) : visiveis.length === 0 ? (
+          <div className="p-6 rounded-2xl border text-center" style={{ borderColor: "var(--border)", background: "var(--card)", color: "var(--muted-foreground)" }}>
+            <div className="text-3xl mb-1">🦉</div>
+            Nenhum lead no repique agora. 🎉
+          </div>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {visiveis.map((l) => {
+              // Sem empreendimento, a cor vem do nome (antes ficava tudo cinza).
+              const cor = corDoEmpreendimento(l.empreendimento || l.name || l.id);
+              const og = origemInfo(l.origem);
+              const dias = (l as any).desde ? Math.max(0, Math.floor((Date.now() - new Date((l as any).desde).getTime()) / 86400000)) : null;
+              return (
+                <div
+                  key={l.id}
+                  className="corujao-card rounded-2xl border overflow-hidden"
+                  style={{ borderColor: `${cor}55`, background: `linear-gradient(135deg, ${cor}1f, var(--card) 55%)` }}
+                >
+                  <div style={{ height: 4, background: cor }} />
+                  <div className="p-3.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="font-semibold" style={{ color: "var(--foreground)" }}>{l.name || "🔒 Lead disponível"}</div>
+                      {dias !== null && (
+                        <span className="text-[11px] px-2 py-0.5 rounded-full flex-shrink-0" style={{ background: "var(--secondary)", color: "var(--muted-foreground)" }}>
+                          ⏳ {dias === 0 ? "hoje" : `${dias}d parado`}
+                        </span>
+                      )}
+                    </div>
+                    {l.phone && (
+                      <div className="text-xs flex items-center gap-1 mt-1" style={{ color: "var(--muted-foreground)" }}>
+                        <Phone size={12} /> {l.phone}
+                      </div>
+                    )}
+                    <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                      <RankingBadge ranking={(l as any).ranking} />
+                      {l.empreendimento && (
+                        <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ background: `${cor}26`, color: cor }}>🏢 {l.empreendimento}</span>
+                      )}
+                      {og && (
+                        <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: "var(--secondary)", color: "var(--muted-foreground)" }}>{og}</span>
+                      )}
+                      {l.responsavel && (
+                        <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>· atual: {l.responsavel}</span>
+                      )}
+                    </div>
+                    {podePegar && (
+                      <button
+                        onClick={(e) => handleAceitar(l.id, e.currentTarget)}
+                        disabled={aceitar.isPending || (!!limite && meus >= limite)}
+                        className="corujao-btn mt-3 w-full flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-sm font-semibold disabled:opacity-50"
+                        style={{ color: "white" }}
+                      >
+                        🚀 Aceitar
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
