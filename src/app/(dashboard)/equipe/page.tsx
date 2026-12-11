@@ -229,6 +229,24 @@ export default function EquipeHojePage() {
                   );
                 })}
               </div>
+              {/* Perdeu pela automação (últimos 30 dias). */}
+              <div className="mt-5 rounded-xl border p-3" style={{ borderColor: "#f8717155", background: "#f871710d" }}>
+                <div className="text-sm font-bold mb-2" style={{ color: "#f87171" }}>
+                  Perdeu pela automação · últimos 30 dias
+                </div>
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  {[
+                    [aberto.perdeu?.fila ?? 0, "estourou o tempo da fila"],
+                    [aberto.perdeu?.bolsao ?? 0, "foram pro Bolsão"],
+                    [aberto.perdeu?.semInteresse ?? 0, "sem interesse"],
+                  ].map(([n, txt]) => (
+                    <div key={txt}>
+                      <div className="text-lg font-bold" style={{ color: n ? "#f87171" : "var(--foreground)" }}>{n}</div>
+                      <div className="text-[11px]" style={fraco}>{txt}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
               <Link
                 href={`/leads?responsavel=${aberto.id}`}
                 className="mt-5 block text-center text-sm font-bold px-3 py-2 rounded-lg"
