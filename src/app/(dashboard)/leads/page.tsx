@@ -115,13 +115,16 @@ export default function LeadsPage() {
     router.push(`/whatsapp?lead=${lead.id}&phone=${encodeURIComponent(phone)}`);
   };
 
-  // Inicializa a busca a partir de ?q= (vindo da busca global ⌘K).
+  const [filterResp, setFilterResp] = useState<string>("all");
+  // Inicializa a busca a partir de ?q= (busca global ⌘K) e o responsável de ?responsavel= (cartão de Minha equipe hoje).
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search).get("q");
+    const p = new URLSearchParams(window.location.search);
+    const q = p.get("q");
     if (q) setSearch(q);
+    const r = p.get("responsavel");
+    if (r) setFilterResp(r);
   }, []);
 
-  const [filterResp, setFilterResp] = useState<string>("all");
   const { data, isLoading, isError } = useLeads({ search, status: filterStatus, responsavelId: filterResp });
   // Transferência em massa: Diretor e gestores (o servidor limita o gestor ao time). Corretor não vê.
   const podeTransferir = !!getStoredUser() && getStoredUser()?.role !== "corretor";

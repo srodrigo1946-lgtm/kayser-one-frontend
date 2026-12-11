@@ -104,7 +104,13 @@ export default function EquipeHojePage() {
                 const parado = parados.includes(p);
                 const foto = p.temFoto ? avatarUrl(p.id) : null;
                 return (
-                  <div key={p.id} className="rounded-2xl border p-4" style={{ ...card, borderColor: parado ? "#f59e0b" : "var(--border)" }}>
+                  <Link
+                    key={p.id}
+                    href={`/leads?responsavel=${p.id}`}
+                    title={`Ver os clientes de ${p.nome}`}
+                    className="block rounded-2xl border p-4 transition-colors hover:border-[#facc15] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#facc15]"
+                    style={{ ...card, borderColor: parado ? "#f59e0b" : "var(--border)" }}
+                  >
                     <div className="flex items-center gap-3 mb-3">
                       {foto ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -136,7 +142,7 @@ export default function EquipeHojePage() {
                       </div>
                     </div>
                     {parado && <div className="text-xs mt-2 font-semibold" style={{ color: "#f59e0b" }}>Sem mandar mensagem há 2 dias ou mais</div>}
-                  </div>
+                  </Link>
                 );
               })}
               {pessoas.length === 0 && <p className="text-sm" style={fraco}>Ninguém na sua equipe ainda.</p>}
