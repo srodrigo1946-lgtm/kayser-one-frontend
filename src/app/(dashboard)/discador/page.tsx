@@ -81,7 +81,13 @@ export default function DiscadorPage() {
     onError: erro,
   });
 
-  if (isLoading || !data) return <Loader2 className="animate-spin m-6" />;
+  if (isLoading || !data)
+    return (
+      <div>
+        <Header title="Discador" subtitle="O K1 liga e passa para o plantão" />
+        <Loader2 className="animate-spin m-6" style={{ color: "var(--primary)" }} />
+      </div>
+    );
   const lead = data.proximos.find((l) => !pulados.includes(l.id));
   const ind = data.indicadores;
 

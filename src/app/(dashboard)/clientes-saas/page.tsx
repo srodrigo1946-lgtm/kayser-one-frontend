@@ -99,7 +99,13 @@ export default function ClientesSaasPage() {
   }, [dados]);
 
   if (permitido === null || marca.matriz === undefined) return null;
-  if (!permitido || !marca.matriz) return <div className="p-6 text-sm">Esta tela é só da K1.</div>;
+  if (!permitido || !marca.matriz)
+    return (
+      <div>
+        <Header title="Business K1" />
+        <p className="p-4 lg:p-6 text-sm" style={{ color: "var(--muted-foreground)" }}>Esta tela é só da K1.</p>
+      </div>
+    );
 
   const sub = slug(f.subdominio || f.empresa);
   const personalizado = f.plano === dados?.personalizado;

@@ -69,8 +69,20 @@ export default function CampanhaPage() {
       setPuxando(false);
     }
   };
-  if (!isDiretor) return <p className="p-6">Só o Diretor vê esta tela.</p>;
-  if (isLoading || !p) return <Loader2 className="m-6 animate-spin" />;
+  if (!isDiretor)
+    return (
+      <div>
+        <Header title="Campanha e-mail" />
+        <p className="p-4 lg:p-6 text-sm" style={{ color: "var(--muted-foreground)" }}>Só o Diretor vê esta tela.</p>
+      </div>
+    );
+  if (isLoading || !p)
+    return (
+      <div>
+        <Header title="Campanha e-mail" subtitle="Barra Olímpica · só o Diretor vê" />
+        <Loader2 className="m-6 animate-spin" style={{ color: "var(--primary)" }} />
+      </div>
+    );
 
   const total = p.enviados + p.faltam;
   const pct = total ? Math.round((p.enviados / total) * 100) : 0;
