@@ -20,6 +20,7 @@ type Painel = {
   descadastros: number;
   etapas: { etapa: string; n: number }[];
   leads: { id: string; nome: string; etapa: string; vieramEm: string; corretor: string | null; comIa: boolean }[];
+  interessados?: { id: string; nome: string; telefone: string | null; etapa: string; corretor: string | null; tipos: string[]; ultimo: string; clicou: boolean }[];
   resend: Record<string, number> | null;
 };
 
@@ -147,9 +148,37 @@ export default function CampanhaPage() {
         <Num v={ev.whats} label="Clicaram no WhatsApp" />
       </div>
       <p className="text-xs" style={{ color: "var(--muted-foreground)" }}>
-        Aberturas e cliques ficam em 0 até o envio retomar: os 250 já enviados saíram antes do contador existir, então só os próximos e-mails são contados. Abertura é aproximada: quem bloqueia imagens no e-mail não é contado.
+        Aberturas e cliques contam só a partir do 3º lote (os 250 primeiros saíram antes do contador). Abertura é aproximada: quem bloqueia imagens no e-mail não é contado.
         {r ? ` Resend: ${r.delivered ?? 0} entregues, ${(r.bounced ?? 0) + (r.complained ?? 0)} devolvidos/spam.` : ""}
       </p>
+
+      {/* Leads quentes: abriram ou clicaram. Quem clicou vem primeiro. */}
+      <div className="rounded-2xl border p-4" style={card}>
+        <div className="font-medium" style={{ color: "var(--foreground)" }}>
+          🔥 Quem abriu ou clicou ({p.interessados?.length ?? 0})
+        </div>
+        <div className="text-xs mb-3" style={{ color: "var(--muted-foreground)" }}>
+          Leads mais quentes do e-mail: vale o corretor chamar. Clique no nome para abrir a conversa.
+        </div>
+        {!p.interessados?.length ? (
+          <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>Ninguém abriu ainda.</p>
+        ) : (
+          <div className="divide-y" style={{ borderColor: "var(--border)" }}>
+            {p.interessados.map((l) => (
+              <div key={l.id} className="py-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                <Link href={`/whatsapp?lead=${l.id}`} className="font-semibold hover:underline" style={{ color: "var(--foreground)" }}>{l.nome}</Link>
+                <span style={{ color: "var(--muted-foreground)" }}>{l.telefone ?? "—"}</span>
+                <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: l.clicou ? "#38bdf833" : "#22c55e33", color: l.clicou ? "#38bdf8" : "#22c55e" }}>
+                  {l.tipos.filter((t) => t !== "abriu").map((t) => ({ video: "▶ vídeo", vitrine: "vitrine", whats: "WhatsApp", form: "formulário" } as Record<string, string>)[t] ?? t).join(" · ") || "abriu"}
+                </span>
+                <span style={{ color: "var(--muted-foreground)" }}>{quando(l.ultimo)}</span>
+                <span style={{ color: "var(--muted-foreground)" }}>{ETAPA[l.etapa] ?? l.etapa}</span>
+                <span style={{ color: "#facc15" }}>{l.corretor ?? "sem corretor"}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       <div className="rounded-2xl border p-4" style={card}>
         <div className="font-medium mb-3" style={{ color: "var(--foreground)" }}>Onde estão os leads que vieram</div>
