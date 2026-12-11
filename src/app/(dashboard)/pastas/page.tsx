@@ -509,7 +509,7 @@ function DocsViewer({ pasta, onClose }: { pasta: Pasta; onClose: () => void }) {
 
         <div className="p-4 overflow-y-auto space-y-2">
           {pendencias.length > 0 && (
-            <div className="rounded-lg border p-3 space-y-1.5" style={{ background: "#f59e0b14", borderColor: "#f59e0b55" }}>
+            <div className="rounded-xl border p-3 space-y-1.5" style={{ background: "#f59e0b14", borderColor: "#f59e0b55" }}>
               <div className="text-xs font-semibold" style={{ color: "#f59e0b" }}>Documentos pendentes pedidos</div>
               {pendencias.map((p, i) => (
                 <div key={i} className="flex items-center gap-2 text-sm">

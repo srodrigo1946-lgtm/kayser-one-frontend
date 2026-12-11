@@ -313,7 +313,7 @@ export function TathyPainel({ year, month }: { year: number; month: number }) {
               {data.anuncios.filter((a: any) => a.canal === canalAnuncio).map((a: any) => {
                 const n = NOTA[a.nota] ?? NOTA.sem_veredito;
                 return (
-                  <div key={a.canal + a.anuncio} className="rounded-lg border p-3 space-y-1" style={{ borderColor: "var(--border)" }}>
+                  <div key={a.canal + a.anuncio} className="rounded-xl border p-3 space-y-1" style={{ borderColor: "var(--border)" }}>
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-xs px-2 py-0.5 rounded-full font-semibold" style={{ background: `${n.cor}22`, color: n.cor }}>{n.txt}</span>
                       <span className="text-xs" style={{ color: COR[a.canal as Canal] }}>{a.canal === "google" ? "Google" : "Meta"}</span>
