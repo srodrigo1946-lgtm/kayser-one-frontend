@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Loader2 } from "lucide-react";
+import { ChevronDown, Loader2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, getApiErrorMessage } from "@/lib/api";
 import { avatarUrl } from "@/hooks/use-profile";
@@ -35,6 +35,7 @@ export default function EquipeHojePage() {
   const [msg, setMsg] = useState("");
   const [enviando, setEnviando] = useState<string | null>(null);
   const [aberto, setAberto] = useState<PessoaEquipe | null>(null);
+  const [gaveta, setGaveta] = useState(false);
   useEffect(() => {
     if (!aberto) return;
     const fechar = (e: KeyboardEvent) => e.key === "Escape" && setAberto(null);
@@ -83,10 +84,24 @@ export default function EquipeHojePage() {
           <>
             {/* Lead esquecido: cliente falou e ninguém respondeu há 24 h ou mais. */}
             <section className="mb-6 rounded-2xl border p-4" style={{ ...card, borderColor: esquecidos.length ? "#f87171" : "var(--border)" }}>
-              <h2 className="font-bold mb-1" style={{ color: esquecidos.length ? "#f87171" : "var(--foreground)" }}>
-                {esquecidos.length ? `🚨 ${esquecidos.length} lead(s) esquecido(s) — cliente sem resposta há 24 h ou mais` : "✅ Nenhum lead esquecido"}
-              </h2>
-              {esquecidos.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setGaveta((g) => !g)}
+                disabled={!esquecidos.length}
+                aria-expanded={gaveta}
+                className="w-full flex items-center justify-between gap-2 text-left"
+              >
+                <span className="font-bold" style={{ color: esquecidos.length ? "#f87171" : "var(--foreground)" }}>
+                  {esquecidos.length ? `🚨 ${esquecidos.length} lead(s) esquecido(s) — cliente sem resposta há 24 h ou mais` : "✅ Nenhum lead esquecido"}
+                </span>
+                {esquecidos.length > 0 && (
+                  <span className="flex items-center gap-1 text-xs font-semibold shrink-0" style={{ color: "#facc15" }}>
+                    {gaveta ? "Fechar" : "Abrir"}
+                    <ChevronDown className="w-4 h-4 transition-transform" style={{ transform: gaveta ? "rotate(180deg)" : "none" }} />
+                  </span>
+                )}
+              </button>
+              {gaveta && esquecidos.length > 0 && (
                 <div className="divide-y" style={{ borderColor: "var(--border)" }}>
                   {esquecidos.map((e) => (
                     <div key={e.id} className="py-2 flex flex-wrap items-center gap-2">
