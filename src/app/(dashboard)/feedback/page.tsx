@@ -130,7 +130,7 @@ export default function FeedbackPage() {
     return (
       <div>
         <Header title="1-on-1 / Feedback" subtitle="Reunião de acompanhamento" />
-        <div className="p-6 text-sm" style={{ color: "var(--muted-foreground)" }}>Disponível para gestores.</div>
+        <div className="p-4 lg:p-6 text-sm" style={{ color: "var(--muted-foreground)" }}>Disponível para gestores.</div>
       </div>
     );
   }

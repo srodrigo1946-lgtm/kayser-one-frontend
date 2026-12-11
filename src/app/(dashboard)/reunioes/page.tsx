@@ -89,7 +89,7 @@ export default function ReunioesPage() {
   return (
     <div>
       <Header title="Reuniões" subtitle="Reuniões em vídeo — agende, grave e anote" />
-      <div className="p-6 space-y-4">
+      <div className="p-4 lg:p-6 space-y-4">
         <div className="flex justify-end">
           <button
             onClick={() => setShowForm(true)}

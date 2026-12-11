@@ -72,7 +72,7 @@ export default function RelatoriosPage() {
   return (
     <div>
       <Header title="Relatórios" subtitle="Análise completa do desempenho comercial" />
-      <div className="p-6 space-y-6">
+      <div className="p-4 lg:p-6 space-y-6">
         <div className="flex justify-end gap-2 no-print">
           <button
             onClick={exportarExcel}

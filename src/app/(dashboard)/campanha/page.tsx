@@ -87,7 +87,7 @@ export default function CampanhaPage() {
   return (
     <div>
       <Header title="Campanha e-mail" subtitle="Barra Olímpica · só o Diretor vê" />
-      <div className="p-4 md:p-6 space-y-5 max-w-5xl">
+      <div className="p-4 lg:p-6 space-y-5 max-w-5xl mx-auto">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>

@@ -26,7 +26,7 @@ export default function EscalaPage() {
   return (
     <div>
       <Header title="Escala de Atendimento" subtitle="Plantão por check-in no stand" />
-      <div className="p-4 md:p-6">
+      <div className="p-4 lg:p-6">
         <div className="rounded-2xl border p-4" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
           <div className="font-semibold mb-1" style={{ color: "var(--foreground)" }}>Horários dos turnos</div>
           <p className="text-xs mb-3" style={{ color: "var(--muted-foreground)" }}>

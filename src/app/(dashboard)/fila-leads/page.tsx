@@ -114,7 +114,7 @@ export default function FilaLeadsPage() {
   return (
     <div>
       <Header title="Fila de Leads" subtitle="Rodízio de plantão dos leads de anúncio" />
-      <div className="p-6 max-w-4xl mx-auto space-y-5">
+      <div className="p-4 lg:p-6 max-w-4xl mx-auto space-y-5">
         {isDiretor ? (
           <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>
             Quando ligada, os leads que chegam pelo número central (Diretor) via anúncio

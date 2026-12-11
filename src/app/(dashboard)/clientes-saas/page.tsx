@@ -227,7 +227,7 @@ O link do Mercado Pago vai por e-mail para ${c.diretorEmail} (cópia para você)
   return (
     <div>
       <Header title="Business K1" subtitle="Clientes, cobrança e resultado do K1" />
-      <div className="p-4 sm:p-6 space-y-6 max-w-5xl">
+      <div className="p-4 lg:p-6 space-y-6 max-w-5xl mx-auto">
         {dados && !dados.configurado && (
           <div className="p-4 rounded-2xl text-sm" style={{ background: "#f59e0b1a", color: "#f59e0b", border: "1px solid #f59e0b55" }}>
             Falta configurar no Railway do servidor da Kayser: {(dados.faltam ?? []).join(", ") || "chaves do Railway"}. Até lá, não dá para criar clientes.

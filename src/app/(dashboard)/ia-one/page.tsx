@@ -141,7 +141,7 @@ export default function IaOnePage() {
   return (
     <div>
       <Header title="IA One" subtitle="Assistente da equipe no WhatsApp (número próprio)" />
-      <div className="p-4 md:p-6 grid grid-cols-1 xl:grid-cols-2 gap-4">
+      <div className="p-4 lg:p-6 grid grid-cols-1 xl:grid-cols-2 gap-4">
         {msg && (
           <p className="xl:col-span-2 text-sm px-3 py-2 rounded-xl" style={{ background: "var(--secondary)", color: "var(--foreground)" }}>
             {msg}

@@ -53,7 +53,7 @@ export default function RankingAnalisesPage() {
   return (
     <div>
       <Header title="Ranking de Análises" subtitle="Volume de análises, conversão em vendas e VGV por responsável" />
-      <div className="p-6 space-y-4">
+      <div className="p-4 lg:p-6 space-y-4">
         {/* Controles */}
         <div className="flex flex-wrap items-center gap-2 justify-between">
           <div className="flex items-center gap-2">

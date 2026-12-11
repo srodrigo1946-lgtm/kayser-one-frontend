@@ -24,7 +24,7 @@ export default function SuportePage() {
   return (
     <div>
       <Header title="Suporte" subtitle="Mensagens de suporte e reclamações enviadas pela tela de login" />
-      <div className="p-6">
+      <div className="p-4 lg:p-6">
         <div className="rounded-2xl border overflow-hidden" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
           {isLoading ? (
             <div className="py-16 text-center text-sm" style={{ color: "var(--muted-foreground)" }}>Carregando…</div>

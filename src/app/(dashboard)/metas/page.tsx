@@ -65,7 +65,7 @@ export default function MetasPage() {
   return (
     <div>
       <Header title="Metas" subtitle="Acompanhamento de metas mensais" />
-      <div className="p-6 space-y-4">
+      <div className="p-4 lg:p-6 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <button onClick={prevMonth} className="w-8 h-8 rounded-xl flex items-center justify-center border" style={{ borderColor: "var(--border)", color: "var(--foreground)" }}><ChevronLeft size={16} /></button>

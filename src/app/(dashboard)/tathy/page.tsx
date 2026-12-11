@@ -11,7 +11,7 @@ export default function TathyPage() {
   return (
     <div>
       <Header title="Tathy" subtitle="Gestora de tráfego · ao vivo, só leads de anúncio" />
-      <div className="p-6">
+      <div className="p-4 lg:p-6">
         {isDiretor ? (
           <TathyPainel year={agora.getFullYear()} month={agora.getMonth() + 1} />
         ) : (

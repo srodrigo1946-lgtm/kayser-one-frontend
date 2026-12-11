@@ -179,7 +179,7 @@ export default function CustoPorLeadPage() {
   return (
     <div>
       <Header title="Custo por Lead" subtitle="Investimento em anúncio × resultados" />
-      <div className="p-6 space-y-6">
+      <div className="p-4 lg:p-6 space-y-6">
         {/* Período + liberar para o time (Diretor) */}
         <div className="flex items-center justify-between gap-3 flex-wrap">
           {isDiretor ? (

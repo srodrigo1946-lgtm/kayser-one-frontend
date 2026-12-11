@@ -20,7 +20,7 @@ export default function IAPage() {
     return (
       <div className="flex flex-col h-screen">
         <Header title="Área restrita" subtitle="Disponível só para o Diretor" />
-        <div className="p-6 text-sm" style={{ color: "var(--muted-foreground)" }}>
+        <div className="p-4 lg:p-6 text-sm" style={{ color: "var(--muted-foreground)" }}>
           Esta área é exclusiva do Diretor.
         </div>
       </div>

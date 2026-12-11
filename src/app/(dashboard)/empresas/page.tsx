@@ -61,7 +61,7 @@ export default function EmpresasPage() {
   return (
     <div>
       <Header title="Empresas Parceiras" subtitle="Cadastre e libere as empresas que analisam as pastas" />
-      <div className="p-6 space-y-4">
+      <div className="p-4 lg:p-6 space-y-4">
         {creds && (
           <div className="rounded-2xl p-4 border" style={{ background: "#10b98111", borderColor: "#10b98155" }}>
             <div className="flex items-start justify-between gap-3">

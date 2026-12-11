@@ -147,7 +147,7 @@ export default function ImoveisPage() {
     <div>
       <Header title="Imóveis" subtitle="Empreendimentos e imóveis — base para os leads" />
 
-      <div className="p-6 space-y-4">
+      <div className="p-4 lg:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="flex items-center gap-2 flex-1 px-3 py-2.5 rounded-xl border" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
             <Search size={16} style={{ color: "var(--muted-foreground)" }} />

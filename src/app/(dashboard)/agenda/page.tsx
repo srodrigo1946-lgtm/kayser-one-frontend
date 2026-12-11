@@ -100,7 +100,7 @@ export default function AgendaPage() {
   return (
     <div>
       <Header title="Agenda" subtitle="Visitas, tarefas e compromissos" />
-      <div className="p-6 grid lg:grid-cols-3 gap-6">
+      <div className="p-4 lg:p-6 grid lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 rounded-2xl border p-5" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-lg font-semibold" style={{ color: "var(--foreground)" }}>{months[month]} {year}</h2>

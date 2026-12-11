@@ -135,7 +135,7 @@ export default function DashboardPage() {
     <div>
       <Header title="Dashboard" subtitle={`Hoje é ${today}`} />
 
-      <div className="p-6 space-y-6">
+      <div className="p-4 lg:p-6 space-y-6">
         {/* Filtro único de período — comanda cards, VGV/campeão, gráfico e follow-ups. */}
         <div className="flex items-center justify-end gap-2">
           <span className="text-sm mr-1" style={{ color: "var(--muted-foreground)" }}>Período:</span>

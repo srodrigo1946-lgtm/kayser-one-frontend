@@ -233,7 +233,7 @@ export default function LeadsPage() {
     <div>
       <Header title="Leads / CRM" subtitle={`${total} leads cadastrados`} />
 
-      <div className="p-6 space-y-4">
+      <div className="p-4 lg:p-6 space-y-4">
         {/* Toolbar */}
         <div className="flex flex-col sm:flex-row gap-3">
           <div

@@ -58,7 +58,7 @@ export default function ConfiguracoesPage() {
   return (
     <div>
       <Header title="Configurações" subtitle="Gerencie sua conta e preferências" />
-      <div className="p-6 flex gap-6">
+      <div className="p-4 lg:p-6 flex gap-6">
         <div className="w-56 shrink-0 rounded-2xl border p-2 h-fit" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
           {visibleTabs.map(({ id, label, icon: Icon }) => (
             <button

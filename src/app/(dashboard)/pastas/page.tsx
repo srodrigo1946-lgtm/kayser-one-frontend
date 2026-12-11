@@ -160,7 +160,7 @@ export default function PastasPage() {
   return (
     <div>
       <Header title="Subir Pasta para Análise" subtitle="Monte a pasta do cliente e acompanhe a análise" />
-      <div className="p-6 space-y-4">
+      <div className="p-4 lg:p-6 space-y-4">
         {!isEmpresa && (
           <div className="flex justify-end">
             <button
