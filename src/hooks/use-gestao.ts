@@ -7,6 +7,7 @@ export type PessoaEquipe = {
   id: string; nome: string; role: string; temFoto: boolean;
   plantao: "no_stand" | "saiu" | null; stand: string | null;
   esperando: number; visitasHoje: number; ultimaMsgEm: string | null;
+  funil?: Record<string, number>;
 };
 export type LeadEsperando = { id: string; nome: string; responsavelId: string; responsavel: string | null; texto: string; desde: string };
 export type EquipeHoje = { pessoas: PessoaEquipe[]; esperando: LeadEsperando[] };

@@ -1,13 +1,30 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, getApiErrorMessage } from "@/lib/api";
 import { avatarUrl } from "@/hooks/use-profile";
 import { getInitials } from "@/lib/utils";
-import { useEquipeHoje, ha, UM_DIA as DIA, type LeadEsperando as Esperando } from "@/hooks/use-gestao";
+import { useEquipeHoje, ha, UM_DIA as DIA, type LeadEsperando as Esperando, type PessoaEquipe } from "@/hooks/use-gestao";
+
+// Etapas na ordem do Kanban (funil da pessoa, ao clicar no cartão).
+const ETAPAS: [string, string, string][] = [
+  ["novo_lead", "Novo Lead", "#6366f1"],
+  ["primeiro_contato", "Primeiro Contato", "#8b5cf6"],
+  ["em_atendimento", "Em Atendimento", "#3b82f6"],
+  ["documentacao", "Documentação", "#06b6d4"],
+  ["agendamento", "Agendamento", "#10b981"],
+  ["visita_agendada", "Visita Agendada", "#f59e0b"],
+  ["visita_realizada", "Visita Realizada", "#84cc16"],
+  ["simulacao", "Simulação", "#f97316"],
+  ["subida_pasta", "Subida de Pasta", "#ec4899"],
+  ["aprovacao", "Aprovação", "#22c55e"],
+  ["reprovacao", "Reprovação", "#f97316"],
+  ["venda_ganha", "Venda Ganha", "#16a34a"],
+  ["venda_perdida", "Venda Perdida", "#ef4444"],
+];
 import { Header } from "@/components/layout/header";
 
 /** Minha equipe hoje (08/12): tudo do time numa tela + leads esquecidos com botão Transferir. */
@@ -17,6 +34,13 @@ export default function EquipeHojePage() {
   const [destino, setDestino] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState("");
   const [enviando, setEnviando] = useState<string | null>(null);
+  const [aberto, setAberto] = useState<PessoaEquipe | null>(null);
+  useEffect(() => {
+    if (!aberto) return;
+    const fechar = (e: KeyboardEvent) => e.key === "Escape" && setAberto(null);
+    window.addEventListener("keydown", fechar);
+    return () => window.removeEventListener("keydown", fechar);
+  }, [aberto]);
 
   const pessoas = data?.pessoas ?? [];
   const esquecidos = (data?.esperando ?? []).filter((e) => Date.now() - new Date(e.desde).getTime() >= DIA);
@@ -104,11 +128,12 @@ export default function EquipeHojePage() {
                 const parado = parados.includes(p);
                 const foto = p.temFoto ? avatarUrl(p.id) : null;
                 return (
-                  <Link
+                  <button
+                    type="button"
                     key={p.id}
-                    href={`/leads?responsavel=${p.id}`}
-                    title={`Ver os clientes de ${p.nome}`}
-                    className="block rounded-2xl border p-4 transition-colors hover:border-[#facc15] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#facc15]"
+                    onClick={() => setAberto(p)}
+                    title={`Ver o funil de ${p.nome}`}
+                    className="block w-full text-left rounded-2xl border p-4 transition-colors hover:border-[#facc15] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#facc15]"
                     style={{ ...card, borderColor: parado ? "#f59e0b" : "var(--border)" }}
                   >
                     <div className="flex items-center gap-3 mb-3">
@@ -142,7 +167,7 @@ export default function EquipeHojePage() {
                       </div>
                     </div>
                     {parado && <div className="text-xs mt-2 font-semibold" style={{ color: "#f59e0b" }}>Sem mandar mensagem há 2 dias ou mais</div>}
-                  </Link>
+                  </button>
                 );
               })}
               {pessoas.length === 0 && <p className="text-sm" style={fraco}>Ninguém na sua equipe ainda.</p>}
@@ -169,6 +194,52 @@ export default function EquipeHojePage() {
           </>
         )}
       </div>
+
+      {/* Funil da pessoa: abre ao clicar no cartão. */}
+      {aberto && (() => {
+        const f = aberto.funil ?? {};
+        const total = Object.values(f).reduce((s, n) => s + n, 0);
+        const maior = Math.max(1, ...Object.values(f));
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,.6)" }} onClick={() => setAberto(null)}>
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Funil de ${aberto.nome}`}
+              className="w-full max-w-md rounded-2xl border p-5 max-h-[90vh] overflow-y-auto"
+              style={card}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-3 mb-1">
+                <h2 className="font-bold" style={{ color: "var(--foreground)" }}>Funil de {aberto.nome}</h2>
+                <button onClick={() => setAberto(null)} className="text-sm px-2" style={fraco} aria-label="Fechar">✕</button>
+              </div>
+              <p className="text-xs mb-4" style={fraco}>{total} cliente(s) com essa pessoa, por etapa.</p>
+              <div className="space-y-2">
+                {ETAPAS.map(([k, nome, cor]) => {
+                  const n = f[k] ?? 0;
+                  return (
+                    <div key={k} className="flex items-center gap-2 text-xs">
+                      <span className="w-32 shrink-0" style={{ color: n ? "var(--foreground)" : "var(--muted-foreground)" }}>{nome}</span>
+                      <div className="flex-1 h-4 rounded-full overflow-hidden" style={{ background: "var(--secondary)" }}>
+                        <div className="h-full rounded-full" style={{ width: `${(n / maior) * 100}%`, background: cor }} />
+                      </div>
+                      <span className="w-8 text-right font-bold" style={{ color: n ? "var(--foreground)" : "var(--muted-foreground)" }}>{n}</span>
+                    </div>
+                  );
+                })}
+              </div>
+              <Link
+                href={`/leads?responsavel=${aberto.id}`}
+                className="mt-5 block text-center text-sm font-bold px-3 py-2 rounded-lg"
+                style={{ background: "#facc15", color: "#0a0a0a" }}
+              >
+                Ver os clientes
+              </Link>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
