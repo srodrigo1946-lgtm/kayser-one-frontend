@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Loader2, RefreshCw, X } from "lucide-react";
+import { Loader2, RefreshCw, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { getStoredUser } from "@/lib/auth";
 import { Header } from "@/components/layout/header";
@@ -56,7 +56,6 @@ export default function CampanhaPage() {
   const qc = useQueryClient();
   const [puxando, setPuxando] = useState(false);
   const [aviso, setAviso] = useState("");
-  const [gaveta, setGaveta] = useState(false);
   // Caixa clicada → painel do lado com os clientes daquele número (19/12).
   const [lado, setLado] = useState<{ titulo: string; lista: Pessoa[] } | null>(null);
   useEffect(() => {
@@ -234,43 +233,6 @@ export default function CampanhaPage() {
           Aberturas e cliques contam só a partir do 3º lote (os 250 primeiros saíram antes do contador). Abertura é aproximada: quem bloqueia imagens no e-mail não é contado.
           {r ? ` Resend: ${r.delivered ?? 0} entregues, ${(r.bounced ?? 0) + (r.complained ?? 0)} devolvidos/spam.` : ""}
         </p>
-
-        {/* Leads quentes: abriram ou clicaram. Quem clicou vem primeiro. */}
-        <div className="rounded-2xl border p-4" style={card}>
-          {/* Gaveta: fechada por padrão, abre no clique (mesmo jeito do Dashboard). */}
-          <button type="button" onClick={() => setGaveta((v) => !v)} aria-expanded={gaveta} className="w-full flex items-center justify-between gap-3 text-left">
-            <div>
-              <div className="font-medium" style={{ color: "var(--foreground)" }}>
-                🔥 Quem abriu ou clicou ({p.interessados?.length ?? 0})
-              </div>
-              <div className="text-xs" style={{ color: "var(--muted-foreground)" }}>
-                Leads mais quentes do e-mail: vale o corretor chamar. {gaveta ? "Clique no nome para abrir a conversa." : "Clique para ver a lista."}
-              </div>
-            </div>
-            <span className="flex items-center gap-1 text-sm font-medium" style={{ color: "var(--primary)" }}>
-              {gaveta ? "Fechar" : "Abrir"}
-              <ChevronDown size={18} style={{ transform: gaveta ? "rotate(180deg)" : "none" }} />
-            </span>
-          </button>
-          {!gaveta ? null : !p.interessados?.length ? (
-            <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>Ninguém abriu ainda.</p>
-          ) : (
-            <div className="divide-y mt-3" style={{ borderColor: "var(--border)" }}>
-              {p.interessados.map((l) => (
-                <div key={l.id} className="py-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-                  <Link href={`/whatsapp?lead=${l.id}`} className="font-semibold hover:underline" style={{ color: "var(--foreground)" }}>{l.nome}</Link>
-                  <span style={{ color: "var(--muted-foreground)" }}>{l.telefone ?? "—"}</span>
-                  <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: l.clicou ? "#38bdf833" : "#22c55e33", color: l.clicou ? "#38bdf8" : "#22c55e" }}>
-                    {(l.tipos ?? []).filter((t) => t !== "abriu").map((t) => TIPO[t] ?? t).join(" · ") || "abriu"}
-                  </span>
-                  <span style={{ color: "var(--muted-foreground)" }}>{quando(l.ultimo)}</span>
-                  <span style={{ color: "var(--muted-foreground)" }}>{ETAPA[l.etapa] ?? l.etapa}</span>
-                  <span style={{ color: "#facc15" }}>{l.corretor ?? "sem corretor"}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
 
         <div className="rounded-2xl border p-4" style={card}>
           <div className="font-medium mb-3" style={{ color: "var(--foreground)" }}>Onde estão os leads que vieram</div>
