@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Loader2, RefreshCw } from "lucide-react";
+import { ChevronDown, Loader2, RefreshCw, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { getStoredUser } from "@/lib/auth";
 import { Header } from "@/components/layout/header";
@@ -21,9 +21,13 @@ type Painel = {
   descadastros: number;
   etapas: { etapa: string; n: number }[];
   leads: { id: string; nome: string; etapa: string; vieramEm: string; corretor: string | null; comIa: boolean }[];
-  interessados?: { id: string; nome: string; telefone: string | null; etapa: string; corretor: string | null; tipos: string[]; ultimo: string; clicou: boolean }[];
+  interessados?: Pessoa[];
+  sairam?: Pessoa[];
   resend: Record<string, number> | null;
 };
+
+type Pessoa = { id: string; nome: string; telefone: string | null; etapa: string; corretor: string | null; tipos?: string[]; ultimo: string; clicou?: boolean };
+const TIPO: Record<string, string> = { video: "▶ vídeo", vitrine: "vitrine", whats: "WhatsApp", form: "formulário" };
 
 const ETAPA: Record<string, string> = {
   novo_lead: "Novo Lead",
@@ -53,6 +57,13 @@ export default function CampanhaPage() {
   const [puxando, setPuxando] = useState(false);
   const [aviso, setAviso] = useState("");
   const [gaveta, setGaveta] = useState(false);
+  // Caixa clicada → painel do lado com os clientes daquele número (19/12).
+  const [lado, setLado] = useState<{ titulo: string; lista: Pessoa[] } | null>(null);
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setLado(null);
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, []);
   const atualizar = async () => {
     setPuxando(true);
     setAviso("");
@@ -89,12 +100,27 @@ export default function CampanhaPage() {
   const r = p.resend;
   const ev = p.eventos ?? { abriu: 0, video: 0, vitrine: 0, whats: 0, clicaram: 0 };
   const card = { background: "var(--card)", borderColor: "var(--border)" };
-  const Num = ({ v, label, cor }: { v: number | string; label: string; cor?: string }) => (
-    <div className="rounded-xl border p-4 text-center" style={card}>
-      <div className="text-2xl font-bold" style={{ color: cor ?? "var(--foreground)" }}>{v}</div>
-      <div className="text-xs" style={{ color: "var(--muted-foreground)" }}>{label}</div>
-    </div>
-  );
+  const quem = (f: (l: Pessoa) => boolean) => (p.interessados ?? []).filter(f);
+  const Num = ({ v, label, cor, lista }: { v: number | string; label: string; cor?: string; lista?: Pessoa[] }) => {
+    const corpo = (
+      <>
+        <div className="text-2xl font-bold" style={{ color: cor ?? "var(--foreground)" }}>{v}</div>
+        <div className="text-xs" style={{ color: "var(--muted-foreground)" }}>{label}</div>
+      </>
+    );
+    if (!lista) return <div className="rounded-xl border p-4 text-center" style={card}>{corpo}</div>;
+    return (
+      <button
+        type="button"
+        onClick={() => setLado({ titulo: label, lista })}
+        title="Ver os clientes"
+        className="rounded-xl border p-4 text-center hover:brightness-125 focus-visible:outline focus-visible:outline-2"
+        style={{ ...card, borderColor: lado?.titulo === label ? "#facc15" : card.borderColor }}
+      >
+        {corpo}
+      </button>
+    );
+  };
 
   return (
     <div>
@@ -151,15 +177,59 @@ export default function CampanhaPage() {
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <Num v={p.enviados.toLocaleString("pt-BR")} label="E-mails enviados" />
-          <Num v={ev.abriu} label="Abriram o e-mail" cor="#22c55e" />
-          <Num v={ev.clicaram} label="Clicaram em algo" cor="#38bdf8" />
-          <Num v={p.descadastros} label="Pediram pra sair" cor="#f59e0b" />
+          <Num v={ev.abriu} label="Abriram o e-mail" cor="#22c55e" lista={quem((l) => !!l.tipos?.includes("abriu"))} />
+          <Num v={ev.clicaram} label="Clicaram em algo" cor="#38bdf8" lista={quem((l) => !!l.clicou)} />
+          <Num v={p.descadastros} label="Pediram pra sair" cor="#f59e0b" lista={p.sairam ?? []} />
         </div>
         <div className="grid grid-cols-3 gap-3">
-          <Num v={ev.video} label="▶ Assistiram ao vídeo" />
-          <Num v={ev.vitrine} label="Abriram a vitrine" />
-          <Num v={ev.whats} label="Clicaram no WhatsApp" />
+          <Num v={ev.video} label="▶ Assistiram ao vídeo" lista={quem((l) => !!l.tipos?.includes("video"))} />
+          <Num v={ev.vitrine} label="Abriram a vitrine" lista={quem((l) => !!l.tipos?.includes("vitrine"))} />
+          <Num v={ev.whats} label="Clicaram no WhatsApp" lista={quem((l) => !!l.tipos?.includes("whats"))} />
         </div>
+
+        {/* Painel do lado: clientes da caixa clicada. Esc ou clique fora fecha. */}
+        {lado && (
+          <div className="fixed inset-0 z-50 flex justify-end" style={{ background: "rgba(0,0,0,.5)" }} onClick={() => setLado(null)}>
+            <aside
+              role="dialog"
+              aria-label={lado.titulo}
+              onClick={(e) => e.stopPropagation()}
+              className="h-full w-full max-w-md overflow-y-auto border-l p-5"
+              style={{ background: "var(--card)", borderColor: "var(--border)" }}
+            >
+              <div className="flex items-start justify-between gap-3 mb-4">
+                <div>
+                  <div className="font-semibold" style={{ color: "var(--foreground)" }}>{lado.titulo}</div>
+                  <div className="text-xs" style={{ color: "var(--muted-foreground)" }}>
+                    {lado.lista.length} cliente(s) · clique no nome para abrir a conversa
+                  </div>
+                </div>
+                <button type="button" onClick={() => setLado(null)} aria-label="Fechar" className="p-1 rounded-lg" style={{ color: "var(--muted-foreground)" }}>
+                  <X size={20} />
+                </button>
+              </div>
+              {!lado.lista.length ? (
+                <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>Ninguém por aqui ainda.</p>
+              ) : (
+                <div className="divide-y" style={{ borderColor: "var(--border)" }}>
+                  {lado.lista.map((l) => (
+                    <div key={l.id} className="py-3 text-sm space-y-1">
+                      <Link href={`/whatsapp?lead=${l.id}`} className="font-semibold hover:underline block" style={{ color: "var(--foreground)" }}>{l.nome}</Link>
+                      <div style={{ color: "var(--muted-foreground)" }}>{l.telefone ?? "—"} · {quando(l.ultimo)}</div>
+                      <div className="flex flex-wrap gap-x-3 text-xs">
+                        <span style={{ color: "var(--muted-foreground)" }}>{ETAPA[l.etapa] ?? l.etapa}</span>
+                        <span style={{ color: "#facc15" }}>{l.corretor ?? "sem corretor"}</span>
+                        {!!l.tipos?.some((t) => t !== "abriu") && (
+                          <span style={{ color: "#38bdf8" }}>{(l.tipos ?? []).filter((t) => t !== "abriu").map((t) => TIPO[t] ?? t).join(" · ")}</span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </aside>
+          </div>
+        )}
         <p className="text-xs" style={{ color: "var(--muted-foreground)" }}>
           Aberturas e cliques contam só a partir do 3º lote (os 250 primeiros saíram antes do contador). Abertura é aproximada: quem bloqueia imagens no e-mail não é contado.
           {r ? ` Resend: ${r.delivered ?? 0} entregues, ${(r.bounced ?? 0) + (r.complained ?? 0)} devolvidos/spam.` : ""}
@@ -191,7 +261,7 @@ export default function CampanhaPage() {
                   <Link href={`/whatsapp?lead=${l.id}`} className="font-semibold hover:underline" style={{ color: "var(--foreground)" }}>{l.nome}</Link>
                   <span style={{ color: "var(--muted-foreground)" }}>{l.telefone ?? "—"}</span>
                   <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: l.clicou ? "#38bdf833" : "#22c55e33", color: l.clicou ? "#38bdf8" : "#22c55e" }}>
-                    {l.tipos.filter((t) => t !== "abriu").map((t) => ({ video: "▶ vídeo", vitrine: "vitrine", whats: "WhatsApp", form: "formulário" } as Record<string, string>)[t] ?? t).join(" · ") || "abriu"}
+                    {(l.tipos ?? []).filter((t) => t !== "abriu").map((t) => TIPO[t] ?? t).join(" · ") || "abriu"}
                   </span>
                   <span style={{ color: "var(--muted-foreground)" }}>{quando(l.ultimo)}</span>
                   <span style={{ color: "var(--muted-foreground)" }}>{ETAPA[l.etapa] ?? l.etapa}</span>
