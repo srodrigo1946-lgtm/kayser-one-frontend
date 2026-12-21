@@ -169,7 +169,7 @@ export default function CampanhaPage() {
           </div>
           {p.faltam > 0 && !p.rodando && (
             <div className="text-sm mt-2" style={{ color: "#f59e0b" }}>
-              ⏸ Parado{p.motivoParada ? `: ${p.motivoParada}` : ""} Retoma sozinho todo dia às 9h (no plano grátis do Resend, ~100 por dia). Quem já recebeu não recebe de novo.
+              ⏸ Parado{p.motivoParada ? `: ${p.motivoParada}` : ""} Retoma sozinho todo dia às 10h, até 80 por dia (o resto da cota grátis do Resend fica pros relatórios e avisos do K1). Quem já recebeu não recebe de novo.
             </div>
           )}
         </div>
