@@ -22,7 +22,7 @@ const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", curren
 
 /**
  * Cadastro do lead com as informações (ato/entrada, renda, FGTS, empreendimento…) ANTES
- * de ir pra fila. Diretor escolhe o destino: fila normal, fila SWAT ou fica com ele.
+ * de ir pra fila. Diretor escolhe o destino: fila normal, SWAT, SDR, time de gerente ou fica com ele.
  * Cargos escolhem o time de origem (não entram em fila).
  */
 export function NovoLeadModal({ isDiretor, origens, onClose, onPronto }: { isDiretor: boolean; origens: string[]; onClose: () => void; onPronto: (msg: string) => void }) {
@@ -36,7 +36,7 @@ export function NovoLeadModal({ isDiretor, origens, onClose, onPronto }: { isDir
     .filter((u) => u.active && CARGO[u.role] && !(u as any).empresaId)
     .sort((a, b) => a.name.localeCompare(b.name));
   const [f, setF] = useState({ name: "", phone: "", email: "", propertyId: "", ato: "", renda: "", fgts: "", objetivo: "", obs: "", origem: "", destino: "normal", gerenteId: "", canal: "", campanha: "", cpf: "", ranking: "" });
-  const vaiPraFila = isDiretor && (f.destino === "normal" || f.destino === "swat");
+  const vaiPraFila = isDiretor && (f.destino === "normal" || f.destino === "swat" || f.destino === "sdr");
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
   const muda = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
@@ -88,15 +88,15 @@ export function NovoLeadModal({ isDiretor, origens, onClose, onPronto }: { isDir
       if (isDiretor && gestor) {
         onPronto(`Lead criado e enviado pro time de ${gestor.name}: está com o gestor pra passar pro corretor.`);
       } else if (vaiPraFila && novo?.id) {
-        const swat = f.destino === "swat";
-        const nomeFila = swat ? "fila SWAT" : "fila normal";
+        const swat = f.destino === "swat", sdr = f.destino === "sdr";
+        const nomeFila = swat ? "fila SWAT" : sdr ? "fila SDR" : "fila normal";
         try {
-          const d = await distribuir.mutateAsync({ leadId: novo.id, swat });
+          const d = await distribuir.mutateAsync({ leadId: novo.id, swat, sdr });
           onPronto(
             d.status === "distribuido"
               ? `Lead criado com as informações e enviado pra ${nomeFila}: já está com o corretor da vez.`
               : d.status === "aguardando"
-                ? `Lead criado na ${nomeFila}: aguardando ${swat ? "um SWAT com check-in" : "o plantão abrir"}.`
+                ? `Lead criado na ${nomeFila}: aguardando ${swat ? "um SWAT com check-in" : sdr ? "um SDR com check-in" : "o plantão abrir"}.`
                 : d.status === "fila_desligada"
                   ? "Lead criado, mas a fila está desligada — ficou com você."
                   : `Lead criado (status da fila: ${d.status}).`
@@ -214,6 +214,7 @@ export function NovoLeadModal({ isDiretor, origens, onClose, onPronto }: { isDir
               {[
                 ["normal", "Fila normal", "Corretor da vez no plantão"],
                 ["swat", "Fila SWAT 🛡️", "Só os SWAT com check-in"],
+                ["sdr", "Fila SDR 🎧", "Só os SDR com check-in"],
                 ["time", "Time de um gerente 👥", "Vai pro gestor passar pro time"],
                 ["comigo", "Fica comigo", "Sem fila"],
               ].map(([v, t, d]) => (
