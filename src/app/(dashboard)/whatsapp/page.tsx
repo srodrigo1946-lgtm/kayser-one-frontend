@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { Header } from "@/components/layout/header";
-import { Search, Send, Bot, QrCode, Loader2, Smile, Paperclip, RefreshCw, ArrowLeft, Mic, Trash2 } from "lucide-react";
+import { Search, Send, Bot, QrCode, Loader2, Smile, Paperclip, RefreshCw, ArrowLeft, Mic, Trash2, Languages } from "lucide-react";
 import { api, getApiErrorMessage } from "@/lib/api";
 import { getStoredUser } from "@/lib/auth";
 import { useQueryClient } from "@tanstack/react-query";
@@ -210,6 +210,21 @@ export default function WhatsAppPage() {
   const { data: teamUsers } = useUsers();
   const { data: board } = useKanbanBoard();
   const [message, setMessage] = useState("");
+  // Tradutor (21/12): mensagem do cliente → português; o que o corretor escreve → idioma do cliente.
+  const [traducoes, setTraducoes] = useState<Record<string, string>>({});
+  const [traduzindo, setTraduzindo] = useState<string | null>(null);
+  const traduzir = async (chave: string, texto: string, exemplo?: string) => {
+    setTraduzindo(chave);
+    try {
+      const { data } = await api.post<{ texto: string }>("/ai/traduzir", { texto: texto.slice(0, 4000), ...(exemplo ? { exemplo: exemplo.slice(0, 500) } : {}) });
+      return data.texto;
+    } catch (e) {
+      alert(getApiErrorMessage(e, "Não consegui traduzir agora."));
+      return null;
+    } finally {
+      setTraduzindo(null);
+    }
+  };
   // Caixa de texto cresce enquanto digita, igual WhatsApp (Rodrigo 08/12); volta a 1 linha ao enviar.
   const caixaRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
@@ -682,7 +697,31 @@ export default function WhatsAppPage() {
                         !/^(📷|🎥)/.test(msg.content))) && (
                       <p className="text-sm leading-relaxed whitespace-pre-line">{msg.content}</p>
                     )}
+                    {/* Áudio transcrito: mostra o que o cliente falou (dá pra traduzir). */}
+                    {msg.hasMedia && msg.mediaType === "audio" && /^🎤 Áudio: /.test(msg.content || "") && (
+                      <p className="text-sm leading-relaxed whitespace-pre-line">{msg.content}</p>
+                    )}
+                    {traducoes[msg.id] && (
+                      <p className="text-sm leading-relaxed whitespace-pre-line mt-1 pt-1 border-t italic" style={{ borderColor: "var(--border)", color: "#38bdf8" }}>
+                        🌐 {traducoes[msg.id]}
+                      </p>
+                    )}
                     <p className="text-xs mt-1 opacity-60 text-right">
+                      {msg.direction === "in" && (!msg.hasMedia || /^🎤 Áudio: /.test(msg.content || "") || !/^(📷|🎥|📄|🎤)/.test(msg.content || "")) && !!msg.content?.trim() && (
+                        <button
+                          type="button"
+                          disabled={traduzindo === msg.id}
+                          onClick={async () => {
+                            if (traducoes[msg.id]) return setTraducoes(({ [msg.id]: _, ...resto }) => resto);
+                            const t = await traduzir(msg.id, msg.content.replace(/^🎤 Áudio: "?|"$/g, ""));
+                            if (t) setTraducoes((v) => ({ ...v, [msg.id]: t }));
+                          }}
+                          className="underline mr-2 disabled:opacity-50"
+                          title="Traduzir para português"
+                        >
+                          {traduzindo === msg.id ? "traduzindo…" : traducoes[msg.id] ? "🌐 Ocultar tradução" : "🌐 Traduzir"}
+                        </button>
+                      )}
                       {msg.direction === "out" && !msg.hasMedia && Date.now() - new Date(msg.createdAt).getTime() < 15 * 60_000 && (
                         <button
                           type="button"
@@ -874,6 +913,24 @@ export default function WhatsAppPage() {
                     className="flex-1 min-w-0 px-3 py-2 rounded-xl border text-base md:text-sm outline-none resize-none overflow-y-auto leading-snug"
                     style={{ background: "var(--secondary)", borderColor: "var(--border)", color: "var(--foreground)", maxHeight: 160 }}
                   />
+                  {/* Traduz o que o corretor escreveu para o idioma do cliente (confere e envia). */}
+                  {message.trim() && (
+                    <button
+                      type="button"
+                      disabled={traduzindo === "caixa"}
+                      onClick={async () => {
+                        const ultima = [...(thread?.messages ?? [])].reverse().find((m) => m.direction === "in" && /\p{L}{3}/u.test((m.content || "").replace(/^🎤 Áudio: /, "")) && !/^(📷|🎥|📄)/.test(m.content || ""));
+                        if (!ultima) return alert("O cliente ainda não escreveu nada, então não sei o idioma dele.");
+                        const t = await traduzir("caixa", message, ultima.content.replace(/^🎤 Áudio: "?|"$/g, ""));
+                        if (t) setMessage(t);
+                      }}
+                      title="Traduzir para o idioma do cliente (você confere antes de enviar)"
+                      className="w-10 h-10 md:w-9 md:h-9 rounded-xl flex items-center justify-center flex-shrink-0 disabled:opacity-50"
+                      style={{ background: "var(--secondary)", color: "var(--muted-foreground)" }}
+                    >
+                      {traduzindo === "caixa" ? <Loader2 size={16} className="animate-spin" /> : <Languages size={16} />}
+                    </button>
+                  )}
                   {message.trim() ? (
                     <button onClick={handleSend} disabled={send.isPending} className="w-10 h-10 md:w-9 md:h-9 rounded-xl flex items-center justify-center flex-shrink-0 disabled:opacity-50" style={{ background: "var(--primary)", color: "white" }}>
                       <Send size={16} />
