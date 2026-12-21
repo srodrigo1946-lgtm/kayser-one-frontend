@@ -123,7 +123,7 @@ import { DocRequestPanel } from "@/components/documents/doc-request-panel";
 // ponytail: heurística (sem marca do português = estrangeiro); trocar por detecção de idioma se errar muito.
 function pareceEstrangeiro(t?: string | null) {
   const s = (t || "").replace(/^🎤 Áudio: /, "");
-  return s.replace(/[^\p{L}]/gu, "").length >= 10 && !/[ãõç]|imóve|\b(não|você|vocês|obrigad[oa]|olá|oi|tudo|está|estou|quero|bom dia|boa tarde|boa noite|um|uma|em|seu|sua|meu|minha|com|pra)\b/i.test(s);
+  return s.replace(/[^\p{L}]/gu, "").length >= 10 && !/[ãõç]|imóve|(?<!\p{L})(não|você|vocês|obrigad[oa]|olá|oi|tudo|está|estou|quero|bom dia|boa tarde|boa noite|um|uma|em|seu|sua|meu|minha|com|pra)(?!\p{L})/iu.test(s);
 }
 
 function initials(name?: string) {
