@@ -119,6 +119,13 @@ import { useKanbanBoard } from "@/hooks/use-kanban";
 import { useProperties } from "@/hooks/use-properties";
 import { DocRequestPanel } from "@/components/documents/doc-request-panel";
 
+// Mensagem do corretor em outro idioma (21/12) também ganha o "Traduzir".
+// ponytail: heurística (sem marca do português = estrangeiro); trocar por detecção de idioma se errar muito.
+function pareceEstrangeiro(t?: string | null) {
+  const s = (t || "").replace(/^🎤 Áudio: /, "");
+  return s.replace(/[^\p{L}]/gu, "").length >= 10 && !/[ãõç]|imóve|\b(não|você|vocês|obrigad[oa]|olá|oi|tudo|está|estou|quero|bom dia|boa tarde|boa noite|um|uma|em|seu|sua|meu|minha|com|pra)\b/i.test(s);
+}
+
 function initials(name?: string) {
   if (!name) return "?";
   return name.split(" ").map((n) => n[0]).slice(0, 2).join("");
@@ -707,7 +714,7 @@ export default function WhatsAppPage() {
                       </p>
                     )}
                     <p className="text-xs mt-1 opacity-60 text-right">
-                      {msg.direction === "in" && (!msg.hasMedia || /^🎤 Áudio: /.test(msg.content || "") || !/^(📷|🎥|📄|🎤)/.test(msg.content || "")) && !!msg.content?.trim() && (
+                      {(msg.direction === "in" || pareceEstrangeiro(msg.content)) && (!msg.hasMedia || /^🎤 Áudio: /.test(msg.content || "") || !/^(📷|🎥|📄|🎤)/.test(msg.content || "")) && !!msg.content?.trim() && (
                         <button
                           type="button"
                           disabled={traduzindo === msg.id}
