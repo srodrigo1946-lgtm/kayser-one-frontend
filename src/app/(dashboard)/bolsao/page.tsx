@@ -10,10 +10,10 @@ import { api, getApiErrorMessage } from "@/lib/api";
 import { getStoredUser } from "@/lib/auth";
 import { Header } from "@/components/layout/header";
 
-type BolsaoLead = { id: string; empreendimento: string; origem: string; campanha: string; desde: string | null; name?: string; phone?: string; responsavel?: string };
+type BolsaoLead = { id: string; empreendimento: string; origem?: string; campanha?: string; desde?: string | null; name?: string; phone?: string; responsavel?: string };
 type Bolsao = { podePegar: boolean; horas: number; leads: BolsaoLead[]; total?: number; limiteDia?: number; pegaramHoje?: { nome: string; total: number }[] };
 
-const tempo = (iso: string | null) => {
+const tempo = (iso?: string | null) => {
   if (!iso) return "";
   const h = Math.floor((Date.now() - new Date(iso).getTime()) / 3_600_000);
   return h < 1 ? "agora" : h < 24 ? `há ${h} h` : `há ${Math.floor(h / 24)} d`;
@@ -102,14 +102,16 @@ export default function BolsaoPage() {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {leads.map((l) => (
               <div key={l.id} className="p-4 rounded-2xl border flex flex-col" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
-                <div className="font-semibold" style={{ color: "var(--foreground)" }}>{l.name || "Lead disponível"}</div>
-                <div className="text-sm" style={{ color: "var(--muted-foreground)" }}>
+                {/* Corretor vê só o empreendimento (Rodrigo 22/12); Diretor vê tudo. */}
+                {isDiretor && <div className="font-semibold" style={{ color: "var(--foreground)" }}>{l.name}</div>}
+                <div className={isDiretor ? "text-sm" : "font-semibold"} style={{ color: isDiretor ? "var(--muted-foreground)" : "var(--foreground)" }}>
                   {l.empreendimento ? `🏢 ${l.empreendimento}` : "Empreendimento não informado"}
                 </div>
-                <div className="text-xs mt-1" style={{ color: "var(--muted-foreground)" }}>
-                  {[l.campanha || l.origem, `no Bolsão ${tempo(l.desde)}`].filter(Boolean).join(" · ")}
-                  {isDiretor && l.phone ? ` · ${l.phone}` : ""}
-                </div>
+                {isDiretor && (
+                  <div className="text-xs mt-1" style={{ color: "var(--muted-foreground)" }}>
+                    {[l.campanha || l.origem, `no Bolsão ${tempo(l.desde)}`, l.phone].filter(Boolean).join(" · ")}
+                  </div>
+                )}
                 {l.responsavel && (
                   <div className="text-xs mt-1 font-medium" style={{ color: "var(--primary)" }}>
                     👤 Corretor: {l.responsavel}
