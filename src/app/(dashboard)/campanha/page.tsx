@@ -176,6 +176,11 @@ export default function CampanhaPage() {
               ))}
             </div>
           )}
+          {/* Números finais da conta do Resend: a campanha saiu de lá em 21/12 e a chave do K1 não lê (401), por isso fixo. */}
+          <div className="text-sm mt-0.5" style={{ color: "var(--foreground)" }}>
+            📧 <b>Resend de 10/12 a 21/12:</b> 2.628 enviados · 2.246 entregues · 292 devolvidos · 90 falharam
+            <span className="text-xs" style={{ color: "var(--muted-foreground)" }}> (encerrado, agora vai pelo Brevo; inclui alguns avisos do K1)</span>
+          </div>
           {p.faltam > 0 && !p.rodando && (
             <div className="text-sm mt-2" style={{ color: "#f59e0b" }}>
               ⏸ Parado{p.motivoParada ? `: ${p.motivoParada}` : ""} Retoma sozinho todo dia às 10h, até 290 por dia, pelo Brevo. Quem já recebeu não recebe de novo.
