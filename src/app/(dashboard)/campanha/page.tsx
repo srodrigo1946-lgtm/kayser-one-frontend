@@ -183,7 +183,7 @@ export default function CampanhaPage() {
           </div>
           {p.faltam > 0 && !p.rodando && (
             <div className="text-sm mt-2" style={{ color: "#f59e0b" }}>
-              ⏸ Parado{p.motivoParada ? `: ${p.motivoParada}` : ""} Retoma sozinho todo dia às 10h, até 290 por dia, pelo Brevo. Quem já recebeu não recebe de novo.
+              ⏸ Parado{p.motivoParada ? `: ${p.motivoParada}` : ""} Retoma sozinho todo dia às 10h, até 50 por dia, pelo Brevo (reduzido pra medir a devolução; depois volta a 290). Quem já recebeu não recebe de novo.
             </div>
           )}
         </div>
