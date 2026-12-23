@@ -8,6 +8,7 @@ import { api } from "@/lib/api";
 import { getStoredUser } from "@/lib/auth";
 import { Header } from "@/components/layout/header";
 
+type Brevo = { enviados: number; entregues: number; devolvidos: number; spam: number };
 type Painel = {
   enviados: number;
   faltam: number;
@@ -23,7 +24,7 @@ type Painel = {
   leads: { id: string; nome: string; etapa: string; vieramEm: string; corretor: string | null; comIa: boolean }[];
   interessados?: Pessoa[];
   sairam?: Pessoa[];
-  resend: Record<string, number> | null;
+  brevo?: { hoje: Brevo; total: Brevo } | null;
 };
 
 type Pessoa = { id: string; nome: string; telefone: string | null; etapa: string; corretor: string | null; tipos?: string[]; ultimo: string; clicou?: boolean };
@@ -96,7 +97,6 @@ export default function CampanhaPage() {
 
   const total = p.enviados + p.faltam;
   const pct = total ? Math.round((p.enviados / total) * 100) : 0;
-  const r = p.resend;
   const ev = p.eventos ?? { abriu: 0, video: 0, vitrine: 0, whats: 0, clicaram: 0 };
   const card = { background: "var(--card)", borderColor: "var(--border)" };
   const quem = (f: (l: Pessoa) => boolean) => (p.interessados ?? []).filter(f);
@@ -167,9 +167,18 @@ export default function CampanhaPage() {
           <div className="text-xs mt-2" style={{ color: "var(--muted-foreground)" }}>
             Início {quando(p.inicio)} · último lote {quando(p.ultimo)}{p.faltam && !p.rodando ? ` · faltam ${p.faltam.toLocaleString("pt-BR")}` : ""}
           </div>
+          {p.brevo && (
+            <div className="text-sm mt-2 space-y-0.5" style={{ color: "var(--foreground)" }}>
+              {([["Brevo hoje", p.brevo.hoje], ["Brevo desde 21/12", p.brevo.total]] as [string, Brevo][]).map(([t, b]) => (
+                <div key={t}>
+                  📧 <b>{t}:</b> {b.enviados} enviados · {b.entregues} entregues · {b.devolvidos} devolvidos{b.spam ? ` · ${b.spam} spam` : ""}
+                </div>
+              ))}
+            </div>
+          )}
           {p.faltam > 0 && !p.rodando && (
             <div className="text-sm mt-2" style={{ color: "#f59e0b" }}>
-              ⏸ Parado{p.motivoParada ? `: ${p.motivoParada}` : ""} Retoma sozinho todo dia às 10h, até 80 por dia (o resto da cota grátis do Resend fica pros relatórios e avisos do K1). Quem já recebeu não recebe de novo.
+              ⏸ Parado{p.motivoParada ? `: ${p.motivoParada}` : ""} Retoma sozinho todo dia às 10h, até 290 por dia, pelo Brevo. Quem já recebeu não recebe de novo.
             </div>
           )}
         </div>
@@ -231,7 +240,6 @@ export default function CampanhaPage() {
         )}
         <p className="text-xs" style={{ color: "var(--muted-foreground)" }}>
           Aberturas e cliques contam só a partir do 3º lote (os 250 primeiros saíram antes do contador). Abertura é aproximada: quem bloqueia imagens no e-mail não é contado.
-          {r ? ` Resend: ${r.delivered ?? 0} entregues, ${(r.bounced ?? 0) + (r.complained ?? 0)} devolvidos/spam.` : ""}
         </p>
 
         <div className="rounded-2xl border p-4" style={card}>
