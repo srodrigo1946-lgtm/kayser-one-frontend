@@ -169,7 +169,7 @@ header {
 }
 
 /* ============ Tema do DIRETOR — preto e amarelo (só quando o Diretor está logado) ============
-   O layout marca <html data-perfil="diretor">. Vale no claro e no escuro. */
+   O layout marca <html data-perfil="diretor">. A versão clara fica logo abaixo. */
 html[data-perfil="diretor"],
 html.dark[data-perfil="diretor"] {
   --background: #0a0a0a;
@@ -211,4 +211,36 @@ html[data-perfil="diretor"] [style*="background: var(--primary)"][style*="color:
 html[data-perfil="diretor"] [style*="background: var(--primary)"][style*="color: rgb(255, 255, 255)"],
 html[data-perfil="diretor"] [style*="background: var(--sidebar-active)"] {
   color: #0a0a0a !important;
+}
+
+/* Tema do Diretor na TELA CLARA (26/12): mesmo amarelo do K1 nos botões, fundo claro e texto escuro. */
+html[data-perfil="diretor"]:not(.dark) {
+  --background: #f6f5f1;
+  --foreground: #1c1917;
+  --card: #ffffff;
+  --card-foreground: #1c1917;
+  --secondary: #efede6;
+  --secondary-foreground: #292524;
+  --muted: #f2f0ea;
+  --muted-foreground: #57534e;
+  --accent: #fef3c7;
+  --accent-foreground: #713f12;
+  --border: #dedacd;
+  --input: #cfcabb;
+  --ring: #a16207;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #1c1917;
+  --sidebar-muted: #57534e;
+
+  --glass-blur: 8px;
+  --shadow-card: 0 1px 2px rgba(28, 25, 23, 0.06), 0 8px 18px -8px rgba(28, 25, 23, 0.14);
+  --shadow-hover: 0 2px 4px rgba(28, 25, 23, 0.08), 0 16px 30px -10px rgba(28, 25, 23, 0.2);
+  --edge: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(28, 25, 23, 0.04);
+  --shadow-sm3d: 0 1px 2px rgba(28, 25, 23, 0.08), 0 6px 14px -10px rgba(28, 25, 23, 0.25);
+  color-scheme: light;
+}
+/* Amarelo como LETRA some no fundo claro: vira âmbar escuro (botão amarelo com letra preta não muda). */
+html[data-perfil="diretor"]:not(.dark) [style*="color: var(--primary)"]:not([style*="background: var(--primary)"]),
+html[data-perfil="diretor"]:not(.dark) [style*="color: rgb(250, 204, 21)"]:not([style*="background: rgb(250, 204, 21)"]) {
+  color: #854d0e !important;
 }
