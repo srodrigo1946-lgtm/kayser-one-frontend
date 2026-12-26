@@ -89,6 +89,7 @@ export function useMoveCard() {
       qc.invalidateQueries({ queryKey: ["dashboard"] });
       qc.invalidateQueries({ queryKey: ["leads"] });
       qc.invalidateQueries({ queryKey: ["appointments"] });
+      qc.invalidateQueries({ queryKey: ["vendas-recentes"] }); // sino de venda toca na hora
     },
   });
 }

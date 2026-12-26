@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Header } from "@/components/layout/header";
 import type { Lead, KanbanColumn } from "@/types";
-import { MessageSquare, Plus, Trash2, Settings2, ChevronLeft, ChevronRight, Search, Clock, BellRing } from "lucide-react";
+import { MessageSquare, Plus, Trash2, Settings2, ChevronLeft, ChevronRight, Search, Clock, BellRing, Bell, BellOff, Sun, Moon } from "lucide-react";
 import {
   useKanbanBoard,
   useMoveCard,
@@ -16,6 +16,8 @@ import {
   useReorderColumns,
 } from "@/hooks/use-kanban";
 import { useDeleteLead } from "@/hooks/use-leads";
+import { useTheme } from "@/hooks/use-theme";
+import { somSinoLigado, setSomSino, tocarSino } from "@/components/fila/aviso-venda";
 import { usePendentes } from "@/hooks/use-lead-queue";
 import { getStoredUser } from "@/lib/auth";
 import { api, getApiErrorMessage } from "@/lib/api";
@@ -367,6 +369,14 @@ export default function KanbanPage() {
   };
   const [avisosAbertos, setAvisosAbertos] = useState(true);
   const moveCard = useMoveCard();
+  const { theme, toggle } = useTheme();
+  const [sino, setSino] = useState(true);
+  useEffect(() => setSino(somSinoLigado()), []);
+  const trocarSino = () => {
+    setSomSino(!sino);
+    setSino(!sino);
+    if (!sino) tocarSino();
+  };
   const createColumn = useCreateColumn();
   const updateColumn = useUpdateColumn();
   const deleteColumn = useDeleteColumn();
@@ -456,7 +466,7 @@ export default function KanbanPage() {
         subtitle={quadro === "swat" ? "Leads qualificados da fila SWAT" : quadro === "sdr" ? "Leads da fila SDR (formulário Meta e planilha do Diretor)" : "Fluxo comercial de leads"}
       />
 
-      <div className="px-6 pt-3 flex items-center gap-1">
+      <div className="px-6 pt-3 flex flex-wrap items-center gap-1">
         {(["normal", "swat", "sdr"] as const).map((q) => (
           <button
             key={q}
@@ -475,6 +485,23 @@ export default function KanbanPage() {
             {QUADRO[q].botao}
           </button>
         ))}
+        <div className="ml-auto flex items-center gap-1">
+          <button
+            onClick={trocarSino}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold border"
+            style={{ background: "var(--card)", color: "var(--foreground)", borderColor: "var(--border)" }}
+            title="Sino que toca quando sai uma venda"
+          >
+            {sino ? <BellOff size={14} /> : <Bell size={14} />} {sino ? "Tirar som do sino" : "Ligar som do sino"}
+          </button>
+          <button
+            onClick={toggle}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold border"
+            style={{ background: "var(--card)", color: "var(--foreground)", borderColor: "var(--border)" }}
+          >
+            {theme === "dark" ? <Sun size={14} /> : <Moon size={14} />} {theme === "dark" ? "Tela clara" : "Tela escura"}
+          </button>
+        </div>
       </div>
 
       <div className="px-6 pt-3 flex items-center justify-between gap-3">

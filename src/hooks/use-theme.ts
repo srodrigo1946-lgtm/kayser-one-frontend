@@ -4,22 +4,27 @@ import { useState, useEffect } from "react";
 
 type Theme = "light" | "dark";
 
+const EVENTO = "kayser-tema";
+
 export function useTheme() {
   const [theme, setTheme] = useState<Theme>("dark");
 
   useEffect(() => {
-    const stored = localStorage.getItem("kayser-theme") as Theme | null;
-    // Padrão: escuro (o usuário pode trocar pelo botão sol/lua; a escolha fica salva).
-    const initial = stored || "dark";
-    setTheme(initial);
-    document.documentElement.classList.toggle("dark", initial === "dark");
+    // Padrão: escuro (o usuário pode trocar pelo botão; a escolha fica salva).
+    const ler = () => {
+      const atual = (localStorage.getItem("kayser-theme") as Theme | null) || "dark";
+      setTheme(atual);
+      document.documentElement.classList.toggle("dark", atual === "dark");
+    };
+    ler();
+    // Há mais de um botão na tela (topo e Kanban): todos acompanham a troca.
+    window.addEventListener(EVENTO, ler);
+    return () => window.removeEventListener(EVENTO, ler);
   }, []);
 
   const toggle = () => {
-    const next: Theme = theme === "light" ? "dark" : "light";
-    setTheme(next);
-    localStorage.setItem("kayser-theme", next);
-    document.documentElement.classList.toggle("dark", next === "dark");
+    localStorage.setItem("kayser-theme", theme === "light" ? "dark" : "light");
+    window.dispatchEvent(new Event(EVENTO));
   };
 
   return { theme, toggle };

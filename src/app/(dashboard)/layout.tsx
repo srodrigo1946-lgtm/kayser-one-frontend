@@ -7,6 +7,7 @@ import { CommandPalette } from "@/components/command-palette";
 import { CheckinPlantao } from "@/components/plantao/checkin-plantao";
 import { AvisoLeadNovo } from "@/components/fila/aviso-lead-novo";
 import { AvisoResposta } from "@/components/fila/aviso-resposta";
+import { AvisoVenda } from "@/components/fila/aviso-venda";
 import { AvisoEsquecido } from "@/components/fila/aviso-esquecido";
 import { SeuDia } from "@/components/fila/seu-dia";
 import { isAuthenticated, getStoredUser } from "@/lib/auth";
@@ -51,6 +52,7 @@ export default function DashboardLayout({
         <CheckinPlantao />
         <AvisoLeadNovo />
         <AvisoResposta />
+        <AvisoVenda />
         <AvisoEsquecido />
         <SeuDia />
         {children}
