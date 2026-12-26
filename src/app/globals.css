@@ -240,7 +240,8 @@ html[data-perfil="diretor"]:not(.dark) {
   color-scheme: light;
 }
 /* Amarelo como LETRA some no fundo claro: vira âmbar escuro (botão amarelo com letra preta não muda). */
-html[data-perfil="diretor"]:not(.dark) [style*="color: var(--primary)"]:not([style*="background: var(--primary)"]),
-html[data-perfil="diretor"]:not(.dark) [style*="color: rgb(250, 204, 21)"]:not([style*="background: rgb(250, 204, 21)"]) {
+html[data-perfil="diretor"]:not(.dark) [style*="color: var(--primary)"],
+html[data-perfil="diretor"]:not(.dark) [style*="color: rgb(250, 204, 21)"],
+html[data-perfil="diretor"]:not(.dark) [style*="color: rgb(245, 158, 11)"] {
   color: #854d0e !important;
 }
