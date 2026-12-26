@@ -24,6 +24,7 @@ type Painel = {
   leads: { id: string; nome: string; etapa: string; vieramEm: string; corretor: string | null; comIa: boolean }[];
   interessados?: Pessoa[];
   sairam?: Pessoa[];
+  anoNovo?: { enviados: number; faltam: number; abriram: number; clicaram: number; whats: number };
   brevo?: { hoje: Brevo; total: Brevo } | null;
 };
 
@@ -187,6 +188,18 @@ export default function CampanhaPage() {
             </div>
           )}
         </div>
+
+        {p.anoNovo && (
+          <div className="rounded-2xl border p-4" style={card}>
+            <div className="font-medium" style={{ color: "var(--foreground)" }}>🎆 E-mail de Ano Novo</div>
+            <div className="text-sm mt-1" style={{ color: "var(--foreground)" }}>
+              {p.anoNovo.enviados} enviados · {p.anoNovo.faltam} faltam · {p.anoNovo.abriram} abriram · {p.anoNovo.clicaram} clicaram · {p.anoNovo.whats} no WhatsApp
+            </div>
+            <div className="text-xs mt-1" style={{ color: "var(--muted-foreground)" }}>
+              Só pra quem abriu ou clicou no e-mail de dezembro. Sai 28 e 29/12 às 10h, no lugar do de dezembro.
+            </div>
+          </div>
+        )}
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <Num v={p.enviados.toLocaleString("pt-BR")} label="E-mails enviados" />
