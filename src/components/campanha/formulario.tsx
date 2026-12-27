@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckCircle2, Loader2 } from "lucide-react";
+import { CheckCircle2, Loader2, MessageCircle } from "lucide-react";
 import { api, TOKEN_KEY } from "@/lib/api";
 
 /** Formulário público das campanhas (e-mail 10/12, SMS de Ano Novo 27/12): cai no K1. */
@@ -71,6 +71,19 @@ export function FormularioCampanha({ titulo, texto, canal }: { titulo: string; t
             </button>
             <p className="text-xs text-center" style={{ color: "#777" }}>Seus dados são usados só para o atendimento. CRECI 81540.</p>
           </form>
+        )}
+        {canal === "sms" && (
+          <a
+            href={"https://wa.me/5521997693841?text=" + encodeURIComponent("Olá! Ano novo, apê novo: quero ver as opções na Barra Olímpica.")}
+            className="mt-4 w-full rounded-lg border py-3 px-4 flex items-center justify-center gap-3"
+            style={{ borderColor: "#22c55e", color: "#fff" }}
+          >
+            <MessageCircle className="w-6 h-6 shrink-0" style={{ color: "#22c55e" }} />
+            <span className="text-left leading-tight">
+              <span className="block text-xs" style={{ color: "#bbb" }}>Prefere falar agora? Chame no WhatsApp</span>
+              <span className="block text-xl font-bold">(21) 99769-3841</span>
+            </span>
+          </a>
         )}
       </div>
     </main>

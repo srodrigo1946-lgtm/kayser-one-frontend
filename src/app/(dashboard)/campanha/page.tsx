@@ -31,6 +31,8 @@ type Painel = {
 type Pessoa = { id: string; nome: string; telefone: string | null; etapa: string; corretor: string | null; tipos?: string[]; ultimo: string; clicou?: boolean; destino?: "dono" | "fila"; fila?: string };
 type PainelSms = { abriram: number; leads: Pessoa[] };
 type PreviaSms = { total: number; quentes: number; ultimos30dias: number; abriramEmail: number };
+// Até 160 letras e sem acento: cabe em 1 SMS só.
+const TEXTO_SMS = "Ano novo, ape novo! Prontos e lancamentos na Barra Olimpica. Veja opcoes: kayserone.com.br/ape Rodrigo Kayser Imoveis. Nao quer receber? Responda SAIR";
 const TIPO: Record<string, string> = { video: "▶ vídeo", vitrine: "vitrine", whats: "WhatsApp", form: "formulário" };
 
 const ETAPA: Record<string, string> = {
@@ -226,9 +228,18 @@ export default function CampanhaPage() {
             </div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               <Num v={sms.abriram} label="Abriram a página" cor="#22c55e" />
-              <Num v={sms.leads.length} label="Preencheram o formulário" cor="#facc15" lista={sms.leads} />
+              <Num v={sms.leads.length} label="Responderam (formulário ou WhatsApp)" cor="#facc15" lista={sms.leads} />
               <Num v={sms.leads.filter((l) => l.destino === "dono").length} label="Ficaram com o dono" lista={sms.leads.filter((l) => l.destino === "dono")} />
               <Num v={sms.leads.filter((l) => l.destino === "fila").length} label="Foram pra fila" cor="#38bdf8" lista={sms.leads.filter((l) => l.destino === "fila")} />
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              {/* sms:?&body= funciona no Android e no iPhone. */}
+              <a href={`sms:?&body=${encodeURIComponent(TEXTO_SMS)}`} className="rounded-lg px-4 py-2 text-sm font-semibold" style={{ background: "#facc15", color: "#0a0a0a" }}>
+                Mandar SMS pelo meu celular
+              </a>
+              <span className="text-xs flex-1 min-w-52" style={{ color: "var(--muted-foreground)" }}>
+                Abra esta tela no celular: o SMS já vem escrito, é só escolher o número e enviar. Texto: {TEXTO_SMS}
+              </span>
             </div>
             {alvo && (
               <div className="text-xs" style={{ color: "var(--muted-foreground)" }}>
