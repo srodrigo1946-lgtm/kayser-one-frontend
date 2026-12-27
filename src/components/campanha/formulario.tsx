@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { CheckCircle2, Loader2 } from "lucide-react";
-import { api } from "@/lib/api";
+import { api, TOKEN_KEY } from "@/lib/api";
 
 /** Formulário público das campanhas (e-mail 10/12, SMS de Ano Novo 27/12): cai no K1. */
 export function FormularioCampanha({ titulo, texto, canal }: { titulo: string; texto: string; canal?: "sms" }) {
@@ -14,7 +14,17 @@ export function FormularioCampanha({ titulo, texto, canal }: { titulo: string; t
 
   useEffect(() => {
     setLeadId(new URLSearchParams(window.location.search).get("l") || "");
-  }, []);
+    // Conta 1 abertura por aparelho; quem está logado no K1 é da equipe e não conta.
+    if (canal !== "sms") return;
+    try {
+      if (localStorage.getItem(TOKEN_KEY)) return;
+      const aparelho = localStorage.getItem("campanha:aparelho") || crypto.randomUUID();
+      localStorage.setItem("campanha:aparelho", aparelho);
+      api.post("/campanha/sms/abriu", { aparelho }).catch(() => undefined);
+    } catch {
+      /* navegador sem armazenamento: só não conta */
+    }
+  }, [canal]);
 
   const enviar = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -28,7 +28,9 @@ type Painel = {
   brevo?: { hoje: Brevo; total: Brevo } | null;
 };
 
-type Pessoa = { id: string; nome: string; telefone: string | null; etapa: string; corretor: string | null; tipos?: string[]; ultimo: string; clicou?: boolean };
+type Pessoa = { id: string; nome: string; telefone: string | null; etapa: string; corretor: string | null; tipos?: string[]; ultimo: string; clicou?: boolean; destino?: "dono" | "fila"; fila?: string };
+type PainelSms = { abriram: number; leads: Pessoa[] };
+type PreviaSms = { total: number; quentes: number; ultimos30dias: number; abriramEmail: number };
 const TIPO: Record<string, string> = { video: "▶ vídeo", vitrine: "vitrine", whats: "WhatsApp", form: "formulário" };
 
 const ETAPA: Record<string, string> = {
@@ -55,6 +57,18 @@ export default function CampanhaPage() {
     refetchInterval: 30_000,
     enabled: isDiretor,
   });
+  const { data: sms } = useQuery({
+    queryKey: ["campanha-sms"],
+    queryFn: async () => (await api.get<PainelSms>("/campanha/sms/painel")).data,
+    refetchInterval: 30_000,
+    enabled: isDiretor,
+  });
+  const { data: alvo } = useQuery({
+    queryKey: ["campanha-sms-previa"],
+    queryFn: async () => (await api.get<PreviaSms>("/campanha/sms/previa")).data,
+    staleTime: 10 * 60_000,
+    enabled: isDiretor,
+  });
   const qc = useQueryClient();
   const [puxando, setPuxando] = useState(false);
   const [aviso, setAviso] = useState("");
@@ -71,6 +85,7 @@ export default function CampanhaPage() {
     try {
       const { data } = await api.post<Painel & { marcados: number }>("/campanha/barra-olimpica/atualizar");
       qc.setQueryData(["campanha-painel"], data);
+      qc.invalidateQueries({ queryKey: ["campanha-sms"] });
       setAviso(
         `Atualizado às ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` +
           (data.marcados ? ` · ${data.marcados} lead(s) novo(s) achado(s) nas conversas` : " · nada novo nas conversas")
@@ -201,6 +216,28 @@ export default function CampanhaPage() {
           </div>
         )}
 
+        {sms && (
+          <div className="rounded-2xl border p-4 space-y-3" style={card}>
+            <div>
+              <div className="font-medium" style={{ color: "var(--foreground)" }}>📱 SMS Ano novo, apê novo</div>
+              <div className="text-xs mt-1" style={{ color: "var(--muted-foreground)" }}>
+                Página: <a href="/ape" target="_blank" rel="noreferrer" className="underline">kayserone.com.br/ape</a>. Cliente com dono fica com o dono; sem dono volta pra fila de origem (SWAT, SDR ou normal).
+              </div>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <Num v={sms.abriram} label="Abriram a página" cor="#22c55e" />
+              <Num v={sms.leads.length} label="Preencheram o formulário" cor="#facc15" lista={sms.leads} />
+              <Num v={sms.leads.filter((l) => l.destino === "dono").length} label="Ficaram com o dono" lista={sms.leads.filter((l) => l.destino === "dono")} />
+              <Num v={sms.leads.filter((l) => l.destino === "fila").length} label="Foram pra fila" cor="#38bdf8" lista={sms.leads.filter((l) => l.destino === "fila")} />
+            </div>
+            {alvo && (
+              <div className="text-xs" style={{ color: "var(--muted-foreground)" }}>
+                Clientes com celular válido: {alvo.total.toLocaleString("pt-BR")} · em etapa avançada: {alvo.quentes.toLocaleString("pt-BR")} · chegaram nos últimos 30 dias: {alvo.ultimos30dias.toLocaleString("pt-BR")} · abriram o e-mail: {alvo.abriramEmail.toLocaleString("pt-BR")}
+              </div>
+            )}
+          </div>
+        )}
+
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <Num v={p.enviados.toLocaleString("pt-BR")} label="E-mails enviados" />
           <Num v={ev.abriu} label="Abriram o e-mail" cor="#22c55e" lista={quem((l) => !!l.tipos?.includes("abriu"))} />
@@ -245,6 +282,7 @@ export default function CampanhaPage() {
                       <div className="flex flex-wrap gap-x-3 text-xs">
                         <span style={{ color: "var(--muted-foreground)" }}>{ETAPA[l.etapa] ?? l.etapa}</span>
                         <span style={{ color: "#facc15" }}>{l.corretor ?? "sem corretor"}</span>
+                        {l.destino === "fila" && <span style={{ color: "#38bdf8" }}>fila {l.fila}</span>}
                         {!!l.tipos?.some((t) => t !== "abriu") && (
                           <span style={{ color: "#38bdf8" }}>{(l.tipos ?? []).filter((t) => t !== "abriu").map((t) => TIPO[t] ?? t).join(" · ")}</span>
                         )}
