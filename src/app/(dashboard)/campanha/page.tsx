@@ -30,7 +30,7 @@ type Painel = {
 };
 
 type Pessoa = { id: string; nome: string; telefone: string | null; etapa: string; corretor: string | null; tipos?: string[]; ultimo: string; clicou?: boolean; destino?: "dono" | "fila"; fila?: string };
-type EnvioSms = { enviados: number; entregues: number; falharam: number; sairam: number; hoje: number; faltam: number; conectado: boolean; ligado: boolean; motivo: string | null; maxDia: number; texto: string };
+type EnvioSms = { enviados: number; entregues: number; falharam: number; sairam: number; hoje: number; faltam: number; conectado: boolean; ligado: boolean; motivo: string | null; falha?: string | null; maxDia: number; texto: string };
 type PainelSms = { abriram: number; leads: Pessoa[]; envio: EnvioSms };
 type PreviaSms = { total: number; quentes: number; ultimos30dias: number; abriramEmail: number };
 const TIPO: Record<string, string> = { video: "▶ vídeo", vitrine: "vitrine", whats: "WhatsApp", form: "formulário" };
@@ -69,8 +69,8 @@ function EnvioAutomatico({ e }: { e: EnvioSms }) {
     setOcupado(true);
     setMsg("");
     try {
-      await api.post(`/campanha/sms/${rota}`, corpo);
-      setMsg(certo);
+      const { data } = await api.post<{ aviso?: string }>(`/campanha/sms/${rota}`, corpo, { timeout: 60_000 });
+      setMsg(data?.aviso ?? certo);
       await qc.invalidateQueries({ queryKey: ["campanha-sms"] });
     } catch (err) {
       setMsg((err as { response?: { data?: { message?: string } } }).response?.data?.message ?? "Não consegui agora. Tente de novo.");
@@ -95,6 +95,7 @@ function EnvioAutomatico({ e }: { e: EnvioSms }) {
             {e.enviados} enviados ({e.hoje} hoje, até {e.maxDia} por dia) · {e.entregues} entregues · {e.falharam} falharam · {e.sairam} responderam SAIR · {e.faltam} faltam
           </div>
           {e.motivo && !e.ligado && <div className="text-xs mt-1" style={{ color: "#f59e0b" }}>Parou: {e.motivo}</div>}
+          {e.falha && <div className="text-xs mt-1" style={{ color: "#f87171" }}>Última falha: {e.falha}.</div>}
         </div>
         <button type="button" onClick={ligar} disabled={ocupado || (!e.conectado && !e.ligado)} className="rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50" style={e.ligado ? { background: "#dc2626", color: "#fff" } : { background: "#facc15", color: "#0a0a0a" }}>
           {e.ligado ? "Parar envio" : "Ligar envio"}
@@ -102,7 +103,7 @@ function EnvioAutomatico({ e }: { e: EnvioSms }) {
       </div>
       <form className="flex flex-wrap items-center gap-2" onSubmit={(ev) => { ev.preventDefault(); chamar("teste", { telefone: tel }, "Teste enviado para o celular disparar."); }}>
         <input value={tel} onChange={(ev) => { setTel(ev.target.value); setQr(""); }} inputMode="tel" maxLength={30} placeholder="Celular com DDD" aria-label="Celular para o teste" className="rounded-lg border px-3 py-2 text-sm bg-transparent" style={{ borderColor: "var(--border)", color: "var(--foreground)" }} />
-        <button type="submit" disabled={ocupado || !e.conectado || !tel} className="rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50" style={{ borderColor: "var(--border)", color: "var(--foreground)" }}>Enviar teste</button>
+        <button type="submit" disabled={ocupado || !e.conectado || !tel} className="rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50" style={{ borderColor: "var(--border)", color: "var(--foreground)" }}>{ocupado ? "Aguarde…" : "Enviar teste"}</button>
         <button type="button" onClick={pelaMinhaLinha} className="rounded-lg px-4 py-2 text-sm font-semibold" style={{ background: "#facc15", color: "#0a0a0a" }}>Mandar SMS pelo meu celular</button>
       </form>
       {qr && (
