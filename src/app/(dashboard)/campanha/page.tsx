@@ -32,7 +32,7 @@ type Pessoa = { id: string; nome: string; telefone: string | null; etapa: string
 type PainelSms = { abriram: number; leads: Pessoa[] };
 type PreviaSms = { total: number; quentes: number; ultimos30dias: number; abriramEmail: number };
 // Até 160 letras e sem acento: cabe em 1 SMS só.
-const TEXTO_SMS = "Ano novo, ape novo! Prontos e lancamentos na Barra Olimpica. Veja opcoes: kayserone.com.br/ape Rodrigo Kayser Imoveis. Nao quer receber? Responda SAIR";
+const TEXTO_SMS = "Ano novo, ape novo! Prontos e lancamentos na Barra Olimpica: kayserone.com.br/ape WhatsApp 21 99769-3841 Rodrigo Kayser Imoveis. Nao quer receber? Responda SAIR";
 const TIPO: Record<string, string> = { video: "▶ vídeo", vitrine: "vitrine", whats: "WhatsApp", form: "formulário" };
 
 const ETAPA: Record<string, string> = {
