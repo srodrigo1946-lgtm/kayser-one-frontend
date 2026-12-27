@@ -29,10 +29,9 @@ type Painel = {
 };
 
 type Pessoa = { id: string; nome: string; telefone: string | null; etapa: string; corretor: string | null; tipos?: string[]; ultimo: string; clicou?: boolean; destino?: "dono" | "fila"; fila?: string };
-type PainelSms = { abriram: number; leads: Pessoa[] };
+type EnvioSms = { enviados: number; entregues: number; falharam: number; sairam: number; hoje: number; faltam: number; conectado: boolean; ligado: boolean; motivo: string | null; maxDia: number; texto: string };
+type PainelSms = { abriram: number; leads: Pessoa[]; envio: EnvioSms };
 type PreviaSms = { total: number; quentes: number; ultimos30dias: number; abriramEmail: number };
-// Até 160 letras e sem acento: cabe em 1 SMS só.
-const TEXTO_SMS = "Ano novo, ape novo! Prontos e lancamentos na Barra Olimpica: kayserone.com.br/ape WhatsApp 21 99769-3841 Rodrigo Kayser Imoveis. Nao quer receber? Responda SAIR";
 const TIPO: Record<string, string> = { video: "▶ vídeo", vitrine: "vitrine", whats: "WhatsApp", form: "formulário" };
 
 const ETAPA: Record<string, string> = {
@@ -49,6 +48,59 @@ const ETAPA: Record<string, string> = {
 };
 const quando = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—";
+
+/** SMS automático pela linha do Diretor: ligar/parar, números e teste. */
+function EnvioAutomatico({ e }: { e: EnvioSms }) {
+  const qc = useQueryClient();
+  const [tel, setTel] = useState("");
+  const [msg, setMsg] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const chamar = async (rota: string, corpo: object, certo: string) => {
+    setOcupado(true);
+    setMsg("");
+    try {
+      await api.post(`/campanha/sms/${rota}`, corpo);
+      setMsg(certo);
+      await qc.invalidateQueries({ queryKey: ["campanha-sms"] });
+    } catch (err) {
+      setMsg((err as { response?: { data?: { message?: string } } }).response?.data?.message ?? "Não consegui agora. Tente de novo.");
+    } finally {
+      setOcupado(false);
+    }
+  };
+  const ligar = () => {
+    if (e.ligado) return chamar("ligar", { ligado: false }, "Envio parado.");
+    if (window.confirm(`Ligar o envio automático? O K1 vai mandar SMS pela sua linha para ${e.faltam} clientes, até ${e.maxDia} por dia, das 9h às 20h.`))
+      return chamar("ligar", { ligado: true }, "Envio ligado.");
+  };
+  const mudo = { color: "var(--muted-foreground)" };
+  return (
+    <div className="rounded-xl border p-4 space-y-3" style={{ borderColor: "var(--border)" }}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div className="text-sm font-semibold" style={{ color: e.ligado ? "#22c55e" : "var(--foreground)" }}>
+            {e.ligado ? "Envio automático ligado" : e.conectado ? "Envio automático desligado" : "Envio automático: celular ainda não conectado"}
+          </div>
+          <div className="text-xs mt-1" style={mudo}>
+            {e.enviados} enviados ({e.hoje} hoje, até {e.maxDia} por dia) · {e.entregues} entregues · {e.falharam} falharam · {e.sairam} responderam SAIR · {e.faltam} faltam
+          </div>
+          {e.motivo && !e.ligado && <div className="text-xs mt-1" style={{ color: "#f59e0b" }}>Parou: {e.motivo}</div>}
+        </div>
+        <button type="button" onClick={ligar} disabled={ocupado || (!e.conectado && !e.ligado)} className="rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50" style={e.ligado ? { background: "#dc2626", color: "#fff" } : { background: "#facc15", color: "#0a0a0a" }}>
+          {e.ligado ? "Parar envio" : "Ligar envio"}
+        </button>
+      </div>
+      <form className="flex flex-wrap items-center gap-2" onSubmit={(ev) => { ev.preventDefault(); chamar("teste", { telefone: tel }, "Teste enviado para o celular disparar."); }}>
+        <input value={tel} onChange={(ev) => setTel(ev.target.value)} inputMode="tel" maxLength={30} placeholder="Celular com DDD" aria-label="Celular para o teste" className="rounded-lg border px-3 py-2 text-sm bg-transparent" style={{ borderColor: "var(--border)", color: "var(--foreground)" }} />
+        <button type="submit" disabled={ocupado || !e.conectado || !tel} className="rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50" style={{ borderColor: "var(--border)", color: "var(--foreground)" }}>Enviar teste</button>
+        {/* sms:?&body= funciona no Android e no iPhone. */}
+        <a href={`sms:?&body=${encodeURIComponent(e.texto)}`} className="text-sm underline" style={{ color: "var(--foreground)" }}>Mandar SMS pelo meu celular</a>
+      </form>
+      {msg && <p role="status" className="text-sm" style={{ color: "var(--foreground)" }}>{msg}</p>}
+      <p className="text-xs" style={mudo}>Texto: {e.texto}</p>
+    </div>
+  );
+}
 
 /** Painel da campanha de e-mail Barra Olímpica (10/12) — só o Diretor. */
 export default function CampanhaPage() {
@@ -232,15 +284,7 @@ export default function CampanhaPage() {
               <Num v={sms.leads.filter((l) => l.destino === "dono").length} label="Ficaram com o dono" lista={sms.leads.filter((l) => l.destino === "dono")} />
               <Num v={sms.leads.filter((l) => l.destino === "fila").length} label="Foram pra fila" cor="#38bdf8" lista={sms.leads.filter((l) => l.destino === "fila")} />
             </div>
-            <div className="flex flex-wrap items-center gap-3">
-              {/* sms:?&body= funciona no Android e no iPhone. */}
-              <a href={`sms:?&body=${encodeURIComponent(TEXTO_SMS)}`} className="rounded-lg px-4 py-2 text-sm font-semibold" style={{ background: "#facc15", color: "#0a0a0a" }}>
-                Mandar SMS pelo meu celular
-              </a>
-              <span className="text-xs flex-1 min-w-52" style={{ color: "var(--muted-foreground)" }}>
-                Abra esta tela no celular: o SMS já vem escrito, é só escolher o número e enviar. Texto: {TEXTO_SMS}
-              </span>
-            </div>
+            <EnvioAutomatico e={sms.envio} />
             {alvo && (
               <div className="text-xs" style={{ color: "var(--muted-foreground)" }}>
                 Clientes com celular válido: {alvo.total.toLocaleString("pt-BR")} · em etapa avançada: {alvo.quentes.toLocaleString("pt-BR")} · chegaram nos últimos 30 dias: {alvo.ultimos30dias.toLocaleString("pt-BR")} · abriram o e-mail: {alvo.abriramEmail.toLocaleString("pt-BR")}
