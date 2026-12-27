@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, RefreshCw, X } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 import { api } from "@/lib/api";
 import { getStoredUser } from "@/lib/auth";
 import { Header } from "@/components/layout/header";
@@ -55,6 +56,15 @@ function EnvioAutomatico({ e }: { e: EnvioSms }) {
   const [tel, setTel] = useState("");
   const [msg, setMsg] = useState("");
   const [ocupado, setOcupado] = useState(false);
+  const [qr, setQr] = useState("");
+  const fone = `+55${tel.replace(/\D/g, "").replace(/^55(?=\d{11}$)/, "")}`;
+  // No celular abre o SMS direto; no computador não existe app de SMS, então mostra o QR pra câmera do celular.
+  const pelaMinhaLinha = () => {
+    setMsg("");
+    if (fone.length !== 14) return setMsg("Digite o celular com DDD (11 números).");
+    if (window.matchMedia("(pointer: coarse)").matches) window.location.href = `sms:${fone}?&body=${encodeURIComponent(e.texto)}`;
+    else setQr(`SMSTO:${fone}:${e.texto}`);
+  };
   const chamar = async (rota: string, corpo: object, certo: string) => {
     setOcupado(true);
     setMsg("");
@@ -91,11 +101,20 @@ function EnvioAutomatico({ e }: { e: EnvioSms }) {
         </button>
       </div>
       <form className="flex flex-wrap items-center gap-2" onSubmit={(ev) => { ev.preventDefault(); chamar("teste", { telefone: tel }, "Teste enviado para o celular disparar."); }}>
-        <input value={tel} onChange={(ev) => setTel(ev.target.value)} inputMode="tel" maxLength={30} placeholder="Celular com DDD" aria-label="Celular para o teste" className="rounded-lg border px-3 py-2 text-sm bg-transparent" style={{ borderColor: "var(--border)", color: "var(--foreground)" }} />
+        <input value={tel} onChange={(ev) => { setTel(ev.target.value); setQr(""); }} inputMode="tel" maxLength={30} placeholder="Celular com DDD" aria-label="Celular para o teste" className="rounded-lg border px-3 py-2 text-sm bg-transparent" style={{ borderColor: "var(--border)", color: "var(--foreground)" }} />
         <button type="submit" disabled={ocupado || !e.conectado || !tel} className="rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50" style={{ borderColor: "var(--border)", color: "var(--foreground)" }}>Enviar teste</button>
-        {/* sms:?&body= funciona no Android e no iPhone. */}
-        <a href={`sms:?&body=${encodeURIComponent(e.texto)}`} className="text-sm underline" style={{ color: "var(--foreground)" }}>Mandar SMS pelo meu celular</a>
+        <button type="button" onClick={pelaMinhaLinha} className="rounded-lg px-4 py-2 text-sm font-semibold" style={{ background: "#facc15", color: "#0a0a0a" }}>Mandar SMS pelo meu celular</button>
       </form>
+      {qr && (
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="rounded-lg p-3" style={{ background: "#fff" }}>
+            <QRCodeSVG value={qr} size={190} title="QR Code do SMS" />
+          </div>
+          <p className="text-sm max-w-xs" style={{ color: "var(--foreground)" }}>
+            Aponte a câmera do seu celular para o código e toque no aviso que aparecer. O SMS para {fone} abre pronto, é só enviar.
+          </p>
+        </div>
+      )}
       {msg && <p role="status" className="text-sm" style={{ color: "var(--foreground)" }}>{msg}</p>}
       <p className="text-xs" style={mudo}>Texto: {e.texto}</p>
     </div>
