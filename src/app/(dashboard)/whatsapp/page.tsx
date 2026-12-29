@@ -123,9 +123,9 @@ import { DocRequestPanel } from "@/components/documents/doc-request-panel";
 const digitosDoCliente = (c: ConversationItem) =>
   String(c.lead?.phone || c.lead?.whatsapp || c.remoteJid || "").split("@")[0].replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
 const linkWhatsapp = (d: string) => `https://wa.me/${d.length <= 11 ? `55${d}` : d}`;
-/** Android: abre no aplicativo escolhido (pacote); se ele não estiver instalado, cai no link normal. */
+/** Android: abre no aplicativo escolhido (pacote); se não abrir, vai pra Play Store dele (o wa.me caía calado no WhatsApp comum). */
 const linkNoApp = (d: string, pacote: string) =>
-  `${linkWhatsapp(d).replace("https://wa.me/", "intent://send?phone=")}#Intent;scheme=whatsapp;package=${pacote};S.browser_fallback_url=${encodeURIComponent(linkWhatsapp(d))};end`;
+  `${linkWhatsapp(d).replace("https://wa.me/", "intent://send?phone=")}#Intent;scheme=whatsapp;package=${pacote};S.browser_fallback_url=${encodeURIComponent(`https://play.google.com/store/apps/details?id=${pacote}`)};end`;
 
 /** O corretor escolhe atender pelo WhatsApp ou WhatsApp Business dele, no PC e no celular (Rodrigo 29/12). */
 function AtenderPeloCelular({ conv }: { conv: ConversationItem }) {
