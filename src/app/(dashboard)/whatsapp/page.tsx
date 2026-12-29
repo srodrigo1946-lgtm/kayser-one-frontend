@@ -6,7 +6,6 @@ import { Search, Send, Bot, QrCode, Loader2, Smile, Paperclip, RefreshCw, ArrowL
 import { api, getApiErrorMessage } from "@/lib/api";
 import { getStoredUser } from "@/lib/auth";
 import { useQueryClient } from "@tanstack/react-query";
-import { QRCodeSVG } from "qrcode.react";
 import { useArquivoProtegido } from "@/hooks/use-arquivo-protegido";
 
 // Mídia protegida: baixada com o token no CABEÇALHO (antes ia na URL e ficava nos logs).
@@ -128,51 +127,29 @@ const linkWhatsapp = (d: string) => `https://wa.me/${d.length <= 11 ? `55${d}` :
 const linkNoApp = (d: string, pacote: string) =>
   `${linkWhatsapp(d).replace("https://wa.me/", "intent://send?phone=")}#Intent;scheme=whatsapp;package=${pacote};S.browser_fallback_url=${encodeURIComponent(linkWhatsapp(d))};end`;
 
-/** O corretor escolhe por onde atender: K1 (número central) ou o WhatsApp do celular dele (Rodrigo 29/12). */
+/** O corretor escolhe atender pelo WhatsApp ou WhatsApp Business dele, no PC e no celular (Rodrigo 29/12). */
 function AtenderPeloCelular({ conv }: { conv: ConversationItem }) {
-  const [qrDe, setQrDe] = useState("");
   const d = digitosDoCliente(conv);
   if (!d) return null;
   const android = /Android/i.test(navigator.userAgent);
   const computador = !android && !window.matchMedia("(pointer: coarse)").matches;
-  const estilo = { borderColor: "#22c55e", color: "#22c55e", background: "var(--secondary)" };
-  const opcoes = android
-    ? [
-        { nome: "WhatsApp", href: linkNoApp(d, "com.whatsapp") },
-        { nome: "WhatsApp Business", href: linkNoApp(d, "com.whatsapp.w4b") },
-      ]
-    : computador
-      ? [
-          { nome: "WhatsApp Web", href: linkWhatsapp(d).replace("wa.me/", "web.whatsapp.com/send?phone=") },
-          { nome: "Aplicativo do computador", href: linkWhatsapp(d).replace("https://wa.me/", "whatsapp://send?phone=") },
-        ]
-      : [{ nome: "Meu WhatsApp", href: linkWhatsapp(d) }];
+  // Fora do Android não existe link exclusivo do Business. No PC os destinos são diferentes (Web x página
+  // que oferece o aplicativo), então dá pra deixar uma conta em cada um.
+  const opcoes = [
+    { nome: "WhatsApp", href: android ? linkNoApp(d, "com.whatsapp") : computador ? linkWhatsapp(d).replace("wa.me/", "web.whatsapp.com/send?phone=") : linkWhatsapp(d) },
+    { nome: "WhatsApp Business", href: android ? linkNoApp(d, "com.whatsapp.w4b") : linkWhatsapp(d) },
+  ];
   return (
     <div className="flex items-center gap-2 px-3 md:px-4 py-2 border-b flex-wrap" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
       <span className="text-xs flex-shrink-0" style={{ color: "var(--muted-foreground)" }}>Atender pelo:</span>
       {opcoes.map((o) => (
-        <a key={o.nome} href={o.href} {...(!o.href.startsWith("https") ? {} : { target: "_blank", rel: "noopener noreferrer" })} className="text-sm px-3 py-1.5 rounded-lg border font-medium" style={estilo}>
+        <a key={o.nome} href={o.href} {...(android ? {} : { target: "_blank", rel: "noopener noreferrer" })} className="text-sm px-3 py-1.5 rounded-lg border font-medium" style={{ borderColor: "#22c55e", color: "#22c55e", background: "var(--secondary)" }}>
           {o.nome}
         </a>
       ))}
-      {computador && (
-        <button type="button" onClick={() => setQrDe(qrDe === conv.id ? "" : conv.id)} aria-expanded={qrDe === conv.id} className="text-sm px-3 py-1.5 rounded-lg border font-medium" style={estilo}>
-          Meu celular (QR Code)
-        </button>
-      )}
       <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>
-        ou responda aqui mesmo, pelo número central. O que for conversado no seu WhatsApp não aparece no K1: depois, atualize a etiqueta.
+        O que for conversado no seu WhatsApp não aparece no K1: depois, atualize a etiqueta.
       </span>
-      {computador && qrDe === conv.id && (
-        <div className="w-full flex flex-wrap items-center gap-4 pt-1">
-          <div className="rounded-lg p-3" style={{ background: "#fff" }}>
-            <QRCodeSVG value={linkWhatsapp(d)} size={150} title="QR Code do WhatsApp do cliente" />
-          </div>
-          <p className="text-sm max-w-sm" style={{ color: "var(--foreground)" }}>
-            Aponte a câmera do celular e toque no link. Se você tem WhatsApp e WhatsApp Business, escolha em qual abrir quando o celular perguntar.
-          </p>
-        </div>
-      )}
     </div>
   );
 }
