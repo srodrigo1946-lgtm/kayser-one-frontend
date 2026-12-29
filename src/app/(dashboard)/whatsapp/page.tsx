@@ -129,28 +129,41 @@ const linkNoApp = (d: string, pacote: string) =>
 
 /** O corretor escolhe atender pelo WhatsApp ou WhatsApp Business dele, no PC e no celular (Rodrigo 29/12). */
 function AtenderPeloCelular({ conv }: { conv: ConversationItem }) {
+  const [semApp, setSemApp] = useState(false);
   const d = digitosDoCliente(conv);
   if (!d) return null;
   const android = /Android/i.test(navigator.userAgent);
   const computador = !android && !window.matchMedia("(pointer: coarse)").matches;
-  // Clicou, abre direto. No PC os dois vão pro WhatsApp Web, que atende a conta (comum ou Business) que o
-  // corretor conectou lá; link exclusivo do Business só existe no Android.
+  // Clicou, abre direto. O navegador do PC só segura uma conta: a comum fica no WhatsApp Web e a Business no
+  // aplicativo do WhatsApp pra Windows/Mac (whatsapp://).
   const direto = computador ? linkWhatsapp(d).replace("wa.me/", "web.whatsapp.com/send?phone=") : linkWhatsapp(d);
   const opcoes = [
     { nome: "WhatsApp", href: android ? linkNoApp(d, "com.whatsapp") : direto },
-    { nome: "WhatsApp Business", href: android ? linkNoApp(d, "com.whatsapp.w4b") : direto },
+    { nome: "WhatsApp Business", href: android ? linkNoApp(d, "com.whatsapp.w4b") : computador ? linkWhatsapp(d).replace("https://wa.me/", "whatsapp://send?phone=") : direto },
   ];
+  // O navegador não conta se o aplicativo abriu: se a tela do K1 continuar em foco, ele não abriu.
+  const conferir = (href: string) => {
+    setSemApp(false);
+    if (href.startsWith("whatsapp:")) setTimeout(() => setSemApp(document.hasFocus()), 2000);
+  };
   return (
     <div className="flex items-center gap-2 px-3 md:px-4 py-2 border-b flex-wrap" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
       <span className="text-xs flex-shrink-0" style={{ color: "var(--muted-foreground)" }}>Atender pelo:</span>
       {opcoes.map((o) => (
-        <a key={o.nome} href={o.href} {...(android ? {} : { target: "_blank", rel: "noopener noreferrer" })} className="text-sm px-3 py-1.5 rounded-lg border font-medium" style={{ borderColor: "#22c55e", color: "#22c55e", background: "var(--secondary)" }}>
+        <a key={o.nome} href={o.href} onClick={() => conferir(o.href)} {...(!o.href.startsWith("https") ? {} : { target: "_blank", rel: "noopener noreferrer" })} className="text-sm px-3 py-1.5 rounded-lg border font-medium" style={{ borderColor: "#22c55e", color: "#22c55e", background: "var(--secondary)" }}>
           {o.nome}
         </a>
       ))}
       <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>
         O que for conversado no seu WhatsApp não aparece no K1: depois, atualize a etiqueta.
       </span>
+      {semApp && (
+        <p role="status" className="w-full text-sm" style={{ color: "var(--foreground)" }}>
+          O WhatsApp Business não abriu neste computador.{" "}
+          <a href="https://www.whatsapp.com/download" target="_blank" rel="noopener noreferrer" className="underline">Instale o aplicativo do WhatsApp</a>
+          {" "}e conecte nele a sua conta Business (no celular: Aparelhos conectados). Depois é só clicar de novo.
+        </p>
+      )}
     </div>
   );
 }
