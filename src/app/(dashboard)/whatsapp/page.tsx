@@ -119,6 +119,40 @@ import { useKanbanBoard } from "@/hooks/use-kanban";
 import { useProperties } from "@/hooks/use-properties";
 import { DocRequestPanel } from "@/components/documents/doc-request-panel";
 
+/** Telefone do cliente só com números, sem o 55. */
+const digitosDoCliente = (c: ConversationItem) =>
+  String(c.lead?.phone || c.lead?.whatsapp || c.remoteJid || "").split("@")[0].replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
+const linkWhatsapp = (d: string) => `https://wa.me/${d.length <= 11 ? `55${d}` : d}`;
+/** Android: abre no aplicativo escolhido (pacote); se ele não estiver instalado, cai no link normal. */
+const linkNoApp = (d: string, pacote: string) =>
+  `${linkWhatsapp(d).replace("https", "intent")}#Intent;scheme=https;package=${pacote};S.browser_fallback_url=${encodeURIComponent(linkWhatsapp(d))};end`;
+
+/** O corretor escolhe por onde atender: K1 (número central) ou o WhatsApp do celular dele (Rodrigo 29/12). */
+function AtenderPeloCelular({ conv }: { conv: ConversationItem }) {
+  const d = digitosDoCliente(conv);
+  if (!d) return null;
+  const android = /Android/i.test(navigator.userAgent);
+  const opcoes = android
+    ? [
+        { nome: "WhatsApp", href: linkNoApp(d, "com.whatsapp") },
+        { nome: "WhatsApp Business", href: linkNoApp(d, "com.whatsapp.w4b") },
+      ]
+    : [{ nome: "Meu WhatsApp", href: linkWhatsapp(d) }];
+  return (
+    <div className="flex items-center gap-2 px-3 md:px-4 py-2 border-b flex-wrap" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
+      <span className="text-xs flex-shrink-0" style={{ color: "var(--muted-foreground)" }}>Atender pelo:</span>
+      {opcoes.map((o) => (
+        <a key={o.nome} href={o.href} {...(android ? {} : { target: "_blank", rel: "noopener noreferrer" })} className="text-sm px-3 py-1.5 rounded-lg border font-medium" style={{ borderColor: "#22c55e", color: "#22c55e", background: "var(--secondary)" }}>
+          {o.nome}
+        </a>
+      ))}
+      <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>
+        ou responda aqui mesmo, pelo número central. O que for conversado no seu WhatsApp não aparece no K1: depois, atualize a etiqueta.
+      </span>
+    </div>
+  );
+}
+
 // Mensagem do corretor em outro idioma (21/12) também ganha o "Traduzir".
 // ponytail: heurística (sem marca do português = estrangeiro); trocar por detecção de idioma se errar muito.
 function pareceEstrangeiro(t?: string | null) {
@@ -524,14 +558,14 @@ export default function WhatsAppPage() {
                 <div className="text-xs truncate" style={{ color: "var(--muted-foreground)" }}>
                   {/* Número do cliente (Rodrigo 02/12). */}
                   {(() => {
-                    const d = String(selected.lead?.phone || selected.lead?.whatsapp || selected.remoteJid || "").split("@")[0].replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
+                    const d = digitosDoCliente(selected);
                     if (!d) return null;
                     const fone = d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : d.length === 10 ? `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}` : d;
                     // Clicar no número abre a conversa direto no WhatsApp (Rodrigo 02/12).
                     return (
                       <span>
                         📱{" "}
-                        <a href={`https://wa.me/${d.length <= 11 ? `55${d}` : d}`} target="_blank" rel="noopener noreferrer" title="Abrir no WhatsApp" className="underline" style={{ color: "#22c55e", fontWeight: 700 }}>
+                        <a href={linkWhatsapp(d)} target="_blank" rel="noopener noreferrer" title="Abrir no WhatsApp" className="underline" style={{ color: "#22c55e", fontWeight: 700 }}>
                           {fone}
                         </a>{" "}
                         ·{" "}
@@ -611,6 +645,8 @@ export default function WhatsAppPage() {
                 </span>
               </div>
             )}
+
+            <AtenderPeloCelular conv={selected} />
 
             <DocRequestPanel
               conversationId={selected.id}
