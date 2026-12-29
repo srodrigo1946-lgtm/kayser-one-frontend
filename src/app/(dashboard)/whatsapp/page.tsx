@@ -126,7 +126,7 @@ const digitosDoCliente = (c: ConversationItem) =>
 const linkWhatsapp = (d: string) => `https://wa.me/${d.length <= 11 ? `55${d}` : d}`;
 /** Android: abre no aplicativo escolhido (pacote); se ele não estiver instalado, cai no link normal. */
 const linkNoApp = (d: string, pacote: string) =>
-  `${linkWhatsapp(d).replace("https", "intent")}#Intent;scheme=https;package=${pacote};S.browser_fallback_url=${encodeURIComponent(linkWhatsapp(d))};end`;
+  `${linkWhatsapp(d).replace("https://wa.me/", "intent://send?phone=")}#Intent;scheme=whatsapp;package=${pacote};S.browser_fallback_url=${encodeURIComponent(linkWhatsapp(d))};end`;
 
 /** O corretor escolhe por onde atender: K1 (número central) ou o WhatsApp do celular dele (Rodrigo 29/12). */
 function AtenderPeloCelular({ conv }: { conv: ConversationItem }) {
