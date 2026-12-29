@@ -133,11 +133,12 @@ function AtenderPeloCelular({ conv }: { conv: ConversationItem }) {
   if (!d) return null;
   const android = /Android/i.test(navigator.userAgent);
   const computador = !android && !window.matchMedia("(pointer: coarse)").matches;
-  // Fora do Android não existe link exclusivo do Business. No PC os destinos são diferentes (Web x página
-  // que oferece o aplicativo), então dá pra deixar uma conta em cada um.
+  // Clicou, abre direto. No PC os dois vão pro WhatsApp Web, que atende a conta (comum ou Business) que o
+  // corretor conectou lá; link exclusivo do Business só existe no Android.
+  const direto = computador ? linkWhatsapp(d).replace("wa.me/", "web.whatsapp.com/send?phone=") : linkWhatsapp(d);
   const opcoes = [
-    { nome: "WhatsApp", href: android ? linkNoApp(d, "com.whatsapp") : computador ? linkWhatsapp(d).replace("wa.me/", "web.whatsapp.com/send?phone=") : linkWhatsapp(d) },
-    { nome: "WhatsApp Business", href: android ? linkNoApp(d, "com.whatsapp.w4b") : linkWhatsapp(d) },
+    { nome: "WhatsApp", href: android ? linkNoApp(d, "com.whatsapp") : direto },
+    { nome: "WhatsApp Business", href: android ? linkNoApp(d, "com.whatsapp.w4b") : direto },
   ];
   return (
     <div className="flex items-center gap-2 px-3 md:px-4 py-2 border-b flex-wrap" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
