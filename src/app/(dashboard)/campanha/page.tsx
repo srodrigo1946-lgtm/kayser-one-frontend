@@ -196,7 +196,7 @@ export default function CampanhaPage() {
               {p.anoNovo.enviados} enviados · {p.anoNovo.faltam} faltam · {p.anoNovo.abriram} abriram · {p.anoNovo.clicaram} clicaram · {p.anoNovo.whats} no WhatsApp
             </div>
             <div className="text-xs mt-1" style={{ color: "var(--muted-foreground)" }}>
-              Só pra quem abriu ou clicou no e-mail de dezembro. Sai 28 e 29/12 às 10h, no lugar do de dezembro.
+              Só pra quem abriu ou clicou no e-mail de dezembro. Saiu 28 e 29/12; os últimos 32 saem 31/12 às 10h, no lugar do de dezembro.
             </div>
           </div>
         )}
