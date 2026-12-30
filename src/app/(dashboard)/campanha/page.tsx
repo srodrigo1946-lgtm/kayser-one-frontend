@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, RefreshCw, X } from "lucide-react";
-import { QRCodeSVG } from "qrcode.react";
 import { api } from "@/lib/api";
 import { getStoredUser } from "@/lib/auth";
 import { Header } from "@/components/layout/header";
@@ -29,10 +28,7 @@ type Painel = {
   brevo?: { hoje: Brevo; total: Brevo } | null;
 };
 
-type Pessoa = { id: string; nome: string; telefone: string | null; etapa: string; corretor: string | null; tipos?: string[]; ultimo: string; clicou?: boolean; destino?: "dono" | "fila"; fila?: string };
-type EnvioSms = { enviados: number; entregues: number; falharam: number; sairam: number; hoje: number; faltam: number; conectado: boolean; ligado: boolean; motivo: string | null; falha?: string | null; maxDia: number; texto: string };
-type PainelSms = { abriram: number; leads: Pessoa[]; envio: EnvioSms };
-type PreviaSms = { total: number; quentes: number; ultimos30dias: number; abriramEmail: number };
+type Pessoa = { id: string; nome: string; telefone: string | null; etapa: string; corretor: string | null; tipos?: string[]; ultimo: string; clicou?: boolean };
 const TIPO: Record<string, string> = { video: "▶ vídeo", vitrine: "vitrine", whats: "WhatsApp", form: "formulário" };
 
 const ETAPA: Record<string, string> = {
@@ -50,78 +46,6 @@ const ETAPA: Record<string, string> = {
 const quando = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—";
 
-/** SMS automático pela linha do Diretor: ligar/parar, números e teste. */
-function EnvioAutomatico({ e }: { e: EnvioSms }) {
-  const qc = useQueryClient();
-  const [tel, setTel] = useState("");
-  const [msg, setMsg] = useState("");
-  const [ocupado, setOcupado] = useState(false);
-  const [qr, setQr] = useState("");
-  const fone = `+55${tel.replace(/\D/g, "").replace(/^55(?=\d{11}$)/, "")}`;
-  // No celular abre o SMS direto; no computador não existe app de SMS, então mostra o QR pra câmera do celular.
-  const pelaMinhaLinha = () => {
-    setMsg("");
-    if (fone.length !== 14) return setMsg("Digite o celular com DDD (11 números).");
-    if (window.matchMedia("(pointer: coarse)").matches) window.location.href = `sms:${fone}?&body=${encodeURIComponent(e.texto)}`;
-    else setQr(`SMSTO:${fone}:${e.texto}`);
-  };
-  const chamar = async (rota: string, corpo: object, certo: string) => {
-    setOcupado(true);
-    setMsg("");
-    try {
-      const { data } = await api.post<{ aviso?: string }>(`/campanha/sms/${rota}`, corpo, { timeout: 60_000 });
-      setMsg(data?.aviso ?? certo);
-      await qc.invalidateQueries({ queryKey: ["campanha-sms"] });
-    } catch (err) {
-      setMsg((err as { response?: { data?: { message?: string } } }).response?.data?.message ?? "Não consegui agora. Tente de novo.");
-    } finally {
-      setOcupado(false);
-    }
-  };
-  const ligar = () => {
-    if (e.ligado) return chamar("ligar", { ligado: false }, "Envio parado.");
-    if (window.confirm(`Ligar o envio automático? O K1 vai mandar SMS pela sua linha para ${e.faltam} clientes, até ${e.maxDia} por dia, das 9h às 20h.`))
-      return chamar("ligar", { ligado: true }, "Envio ligado.");
-  };
-  const mudo = { color: "var(--muted-foreground)" };
-  return (
-    <div className="rounded-xl border p-4 space-y-3" style={{ borderColor: "var(--border)" }}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="text-sm font-semibold" style={{ color: e.ligado ? "#22c55e" : "var(--foreground)" }}>
-            {e.ligado ? "Envio automático ligado" : e.conectado ? "Envio automático desligado" : "Envio automático: celular ainda não conectado"}
-          </div>
-          <div className="text-xs mt-1" style={mudo}>
-            {e.enviados} enviados ({e.hoje} hoje, até {e.maxDia} por dia) · {e.entregues} entregues · {e.falharam} falharam · {e.sairam} responderam SAIR · {e.faltam} faltam
-          </div>
-          {e.motivo && !e.ligado && <div className="text-xs mt-1" style={{ color: "#f59e0b" }}>Parou: {e.motivo}</div>}
-          {e.falha && <div className="text-xs mt-1" style={{ color: "#f87171" }}>Última falha: {e.falha}.</div>}
-        </div>
-        <button type="button" onClick={ligar} disabled={ocupado || (!e.conectado && !e.ligado)} className="rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50" style={e.ligado ? { background: "#dc2626", color: "#fff" } : { background: "#facc15", color: "#0a0a0a" }}>
-          {e.ligado ? "Parar envio" : "Ligar envio"}
-        </button>
-      </div>
-      <form className="flex flex-wrap items-center gap-2" onSubmit={(ev) => { ev.preventDefault(); chamar("teste", { telefone: tel }, "Teste enviado para o celular disparar."); }}>
-        <input value={tel} onChange={(ev) => { setTel(ev.target.value); setQr(""); }} inputMode="tel" maxLength={30} placeholder="Celular com DDD" aria-label="Celular para o teste" className="rounded-lg border px-3 py-2 text-sm bg-transparent" style={{ borderColor: "var(--border)", color: "var(--foreground)" }} />
-        <button type="submit" disabled={ocupado || !e.conectado || !tel} className="rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50" style={{ borderColor: "var(--border)", color: "var(--foreground)" }}>{ocupado ? "Aguarde…" : "Enviar teste"}</button>
-        <button type="button" onClick={pelaMinhaLinha} className="rounded-lg px-4 py-2 text-sm font-semibold" style={{ background: "#facc15", color: "#0a0a0a" }}>Mandar SMS pelo meu celular</button>
-      </form>
-      {qr && (
-        <div className="flex flex-wrap items-center gap-4">
-          <div className="rounded-lg p-3" style={{ background: "#fff" }}>
-            <QRCodeSVG value={qr} size={190} title="QR Code do SMS" />
-          </div>
-          <p className="text-sm max-w-xs" style={{ color: "var(--foreground)" }}>
-            Aponte a câmera do seu celular para o código e toque no aviso que aparecer. O SMS para {fone} abre pronto, é só enviar.
-          </p>
-        </div>
-      )}
-      {msg && <p role="status" className="text-sm" style={{ color: "var(--foreground)" }}>{msg}</p>}
-      <p className="text-xs" style={mudo}>Texto: {e.texto}</p>
-    </div>
-  );
-}
-
 /** Painel da campanha de e-mail Barra Olímpica (10/12) — só o Diretor. */
 export default function CampanhaPage() {
   const isDiretor = getStoredUser()?.role === "diretor";
@@ -129,18 +53,6 @@ export default function CampanhaPage() {
     queryKey: ["campanha-painel"],
     queryFn: async () => (await api.get<Painel>("/campanha/barra-olimpica/painel")).data,
     refetchInterval: 30_000,
-    enabled: isDiretor,
-  });
-  const { data: sms } = useQuery({
-    queryKey: ["campanha-sms"],
-    queryFn: async () => (await api.get<PainelSms>("/campanha/sms/painel")).data,
-    refetchInterval: 30_000,
-    enabled: isDiretor,
-  });
-  const { data: alvo } = useQuery({
-    queryKey: ["campanha-sms-previa"],
-    queryFn: async () => (await api.get<PreviaSms>("/campanha/sms/previa")).data,
-    staleTime: 10 * 60_000,
     enabled: isDiretor,
   });
   const qc = useQueryClient();
@@ -159,7 +71,6 @@ export default function CampanhaPage() {
     try {
       const { data } = await api.post<Painel & { marcados: number }>("/campanha/barra-olimpica/atualizar");
       qc.setQueryData(["campanha-painel"], data);
-      qc.invalidateQueries({ queryKey: ["campanha-sms"] });
       setAviso(
         `Atualizado às ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` +
           (data.marcados ? ` · ${data.marcados} lead(s) novo(s) achado(s) nas conversas` : " · nada novo nas conversas")
@@ -290,29 +201,6 @@ export default function CampanhaPage() {
           </div>
         )}
 
-        {sms && (
-          <div className="rounded-2xl border p-4 space-y-3" style={card}>
-            <div>
-              <div className="font-medium" style={{ color: "var(--foreground)" }}>📱 SMS Ano novo, apê novo</div>
-              <div className="text-xs mt-1" style={{ color: "var(--muted-foreground)" }}>
-                Página: <a href="/ape" target="_blank" rel="noreferrer" className="underline">kayserone.com.br/ape</a>. Cliente com dono fica com o dono; sem dono volta pra fila de origem (SWAT, SDR ou normal).
-              </div>
-            </div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              <Num v={sms.abriram} label="Abriram a página" cor="#22c55e" />
-              <Num v={sms.leads.length} label="Responderam (formulário ou WhatsApp)" cor="#facc15" lista={sms.leads} />
-              <Num v={sms.leads.filter((l) => l.destino === "dono").length} label="Ficaram com o dono" lista={sms.leads.filter((l) => l.destino === "dono")} />
-              <Num v={sms.leads.filter((l) => l.destino === "fila").length} label="Foram pra fila" cor="#38bdf8" lista={sms.leads.filter((l) => l.destino === "fila")} />
-            </div>
-            <EnvioAutomatico e={sms.envio} />
-            {alvo && (
-              <div className="text-xs" style={{ color: "var(--muted-foreground)" }}>
-                Clientes com celular válido: {alvo.total.toLocaleString("pt-BR")} · em etapa avançada: {alvo.quentes.toLocaleString("pt-BR")} · chegaram nos últimos 30 dias: {alvo.ultimos30dias.toLocaleString("pt-BR")} · abriram o e-mail: {alvo.abriramEmail.toLocaleString("pt-BR")}
-              </div>
-            )}
-          </div>
-        )}
-
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <Num v={p.enviados.toLocaleString("pt-BR")} label="E-mails enviados" />
           <Num v={ev.abriu} label="Abriram o e-mail" cor="#22c55e" lista={quem((l) => !!l.tipos?.includes("abriu"))} />
@@ -357,7 +245,6 @@ export default function CampanhaPage() {
                       <div className="flex flex-wrap gap-x-3 text-xs">
                         <span style={{ color: "var(--muted-foreground)" }}>{ETAPA[l.etapa] ?? l.etapa}</span>
                         <span style={{ color: "#facc15" }}>{l.corretor ?? "sem corretor"}</span>
-                        {l.destino === "fila" && <span style={{ color: "#38bdf8" }}>fila {l.fila}</span>}
                         {!!l.tipos?.some((t) => t !== "abriu") && (
                           <span style={{ color: "#38bdf8" }}>{(l.tipos ?? []).filter((t) => t !== "abriu").map((t) => TIPO[t] ?? t).join(" · ")}</span>
                         )}
